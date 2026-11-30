@@ -11,6 +11,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token: CI only checks out code, builds and uploads its report.
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: Typecheck, lint, test
