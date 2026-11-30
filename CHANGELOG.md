@@ -10,6 +10,8 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+## [0.33.0] — 2026-11-30
+
 ### Added
 - **Health alerts** ([#5](https://github.com/eqtitan/Lexarr/issues/5)). Every 5 minutes Lexarr reads its readiness report and posts to notification channels that have **Health alerts** on when a check starts failing (Radarr unreachable, nightly backup missed, a weak session secret...) and again when it recovers, with what was found and the fix. A check must fail two runs in a row to alert and pass two in a row to recover, and alerts at most once every 6 hours, so a flapping service doesn't spam. Only failing checks alert, not warnings. Alerts are opt-in per channel: **All Events** doesn't include them, so a shared #requests channel never gets server alerts. Each channel has a **Health** switch and a **Test health** button. What has already been sent is remembered in the database, so a restart or deploy doesn't repeat alerts. Anything shaped like a credential is masked before an alert leaves the server. `LEXARR_HEALTH_ALERTS=0` turns it off.
 
