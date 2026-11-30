@@ -82,22 +82,37 @@ if ($RehearseName -and ($RehearseName -ieq "lexarr" -or $RehearseName -ilike "le
 
 # ── Find the Unraid server ────────────────────────────────────────────────
 $HostFile = Join-Path $HOME ".lexarr-unraid-host"
-function Test-Ssh([string]$h) {
-    # True if something answers on the SSH port within 2 seconds.
-    if (-not $h) { return $false }
+function Find-Ssh([string]$h) {
+    # The IPv4 address of $h if something answers on its SSH port, else $null.
+    # The name lookup gets its own 5 seconds: on some networks a name like
+    # "tower" takes 2-3 s to resolve, which used to eat the whole connect
+    # timeout. The connect itself gets 2 seconds. Returning the address
+    # means every later ssh/scp call skips the slow lookup.
+    if (-not $h) { return $null }
     try {
+        $lookup = [System.Net.Dns]::GetHostAddressesAsync($h)
+        if (-not $lookup.Wait(5000)) { return $null }
+        $ip = $lookup.Result | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1
+        if (-not $ip) { return $null }
         $c = New-Object System.Net.Sockets.TcpClient
-        $iar = $c.BeginConnect($h, 22, $null, $null)
-        $up = $iar.AsyncWaitHandle.WaitOne(2000) -and $c.Connected
-        $c.Close()
-        return $up
-    } catch { return $false }
+        try {
+            $iar = $c.BeginConnect($ip, 22, $null, $null)
+            if ($iar.AsyncWaitHandle.WaitOne(2000) -and $c.Connected) { return $ip.IPAddressToString }
+            return $null
+        } finally { $c.Close() }
+    } catch { return $null }
 }
 if (-not $UnraidHost) {
     $saved = if (Test-Path $HostFile) { (Get-Content $HostFile -Raw).Trim() } else { "" }
     $candidates = @($env:LEXARR_UNRAID_HOST, $saved, "tower", "tower.local", "unraid", "unraid.local") | Where-Object { $_ }
     foreach ($h in $candidates) {
-        if (Test-Ssh $h) { $UnraidHost = $h; Write-Host "Found your Unraid server at $h" -ForegroundColor Green; break }
+        $ip = Find-Ssh $h
+        if ($ip) {
+            $UnraidHost = $ip
+            $shown = if ($ip -eq $h) { $h } else { "$h ($ip)" }
+            Write-Host "Found your Unraid server at $shown" -ForegroundColor Green
+            break
+        }
     }
     if (-not $UnraidHost) {
         Write-Host ""
@@ -108,7 +123,8 @@ if (-not $UnraidHost) {
         for ($try = 1; $try -le 3 -and -not $UnraidHost; $try++) {
             $answer = (Read-Host "  Unraid IP or name").Trim()
             if (-not $answer) { Write-Host "  Nothing entered." -ForegroundColor Yellow; continue }
-            if (Test-Ssh $answer) { $UnraidHost = $answer }
+            $ip = Find-Ssh $answer
+            if ($ip) { $UnraidHost = $ip }
             else { Write-Host "  Nothing answers SSH (port 22) at '$answer'. Check the address, and that SSH is turned on in Unraid (Settings > Management Access)." -ForegroundColor Yellow }
         }
         if (-not $UnraidHost) { throw "No reachable Unraid server entered. Run again, or pass it directly: .\deploy.ps1 -UnraidHost <ip> -Rehearse" }
