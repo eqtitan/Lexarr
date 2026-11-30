@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth/config";
+import { buildHealthBody } from "@/lib/notifications";
+import { sampleHealthAlert } from "@/lib/health-alerts";
 
 /**
  * POST — Send a test notification to a specific channel.
@@ -17,9 +19,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
-  const { channelId } = await req.json();
+  const { channelId, kind } = await req.json();
   if (!channelId) {
     return NextResponse.json({ error: "Missing channelId" }, { status: 400 });
+  }
+  if (kind !== undefined && kind !== "request" && kind !== "health") {
+    return NextResponse.json({ error: "kind must be request or health" }, { status: 400 });
   }
 
   const channel = await prisma.notificationChannel.findUnique({
@@ -31,7 +36,10 @@ export async function POST(req: NextRequest) {
 
   // Build test payload based on channel type
   let body: Record<string, unknown>;
-  if (channel.type === "discord") {
+  if (kind === "health") {
+    // A sample of the real health-alert message, marked [Test].
+    body = buildHealthBody(channel.type, sampleHealthAlert());
+  } else if (channel.type === "discord") {
     body = {
       embeds: [
         {

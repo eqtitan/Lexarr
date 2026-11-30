@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth/config";
 import { logAudit } from "@/lib/audit";
 import { isWebhookUrl, WEBHOOK_URL_ERROR } from "@/lib/webhook-url";
+import { normalizeEvents } from "@/lib/notifications";
+
+const EVENTS_ERROR = "Unknown event in events list";
 
 // GET: List all notification channels
 export async function GET() {
@@ -48,6 +51,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: WEBHOOK_URL_ERROR }, { status: 400 });
   }
 
+  const cleanEvents = normalizeEvents(events);
+  if (cleanEvents === null) {
+    return NextResponse.json({ error: EVENTS_ERROR }, { status: 400 });
+  }
+
   if (!["discord", "slack", "webhook"].includes(type)) {
     return NextResponse.json(
       { error: "Invalid type. Must be: discord, slack, or webhook" },
@@ -68,7 +76,7 @@ export async function POST(req: NextRequest) {
       name,
       type,
       webhookUrl,
-      events: events || "all",
+      events: cleanEvents,
       enabled: true,
     },
   });
@@ -103,7 +111,13 @@ export async function PATCH(req: NextRequest) {
     }
     data.webhookUrl = updates.webhookUrl;
   }
-  if (updates.events !== undefined) data.events = updates.events;
+  if (updates.events !== undefined) {
+    const cleanEvents = normalizeEvents(updates.events);
+    if (cleanEvents === null) {
+      return NextResponse.json({ error: EVENTS_ERROR }, { status: 400 });
+    }
+    data.events = cleanEvents;
+  }
   if (updates.enabled !== undefined) data.enabled = updates.enabled;
 
   const channel = await prisma.notificationChannel.update({

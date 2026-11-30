@@ -23,6 +23,35 @@ const EVENT_OPTIONS = [
   { value: "stalled", label: "Stalled" },
 ];
 
+/** Must match HEALTH_EVENT in src/lib/notifications.ts. */
+const HEALTH = "health";
+
+function eventList(events: string): string[] {
+  return events.split(",").map((e) => e.trim()).filter(Boolean);
+}
+
+function hasHealth(events: string): boolean {
+  return eventList(events).includes(HEALTH);
+}
+
+/** Request events without "health"; "" when the channel is health-only. */
+function requestEvents(events: string): string {
+  return eventList(events).filter((e) => e !== HEALTH).join(",");
+}
+
+function withHealth(events: string, on: boolean): string {
+  const base = requestEvents(events);
+  if (on) return base ? `${base},${HEALTH}` : HEALTH;
+  return base || "all";
+}
+
+function eventsLabel(events: string): string {
+  const base = requestEvents(events);
+  const label = !base ? "" : base === "all" ? "All events" : base;
+  if (!hasHealth(events)) return label || "All events";
+  return label ? `${label} + health alerts` : "Health alerts only";
+}
+
 const TYPE_COLORS: Record<string, string> = {
   discord: "#5865f2",
   slack: "#4a154b",
@@ -106,13 +135,14 @@ function AddChannelForm({ onAdded, onError }: { onAdded: () => void; onError: (m
   const [type, setType] = useState("discord");
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState("all");
+  const [health, setHealth] = useState(false);
   const [adding, setAdding] = useState(false);
 
   async function handleAdd() {
     if (!name || !url) return;
     setAdding(true);
     try {
-      await apiSend(API, "POST", { name, type, webhookUrl: url, events });
+      await apiSend(API, "POST", { name, type, webhookUrl: url, events: withHealth(events, health) });
       onAdded();
     } catch (err) {
       onError(failure("Add", err));
@@ -157,6 +187,21 @@ function AddChannelForm({ onAdded, onError }: { onAdded: () => void; onError: (m
           ))}
         </select>
       </div>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={health}
+          onChange={(e) => setHealth(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span>
+          Health alerts
+          <span className="block text-xs text-[var(--muted)]">
+            Post when a readiness check starts failing or recovers. They describe server problems, so use an
+            admin-only channel. &quot;All Events&quot; doesn&apos;t include them.
+          </span>
+        </span>
+      </label>
       <button
         onClick={handleAdd}
         disabled={adding || !name || !url}
@@ -200,12 +245,31 @@ function ChannelRow({
     }
   }
 
-  async function test() {
+  const [health, setHealth] = useState(hasHealth(ch.events)); // optimistic
+  const [savingHealth, setSavingHealth] = useState(false);
+
+  async function toggleHealth() {
+    if (savingHealth) return;
+    setSavingHealth(true);
+    const on = !health;
+    setHealth(on);
+    try {
+      await apiSend(API, "PATCH", { id: ch.id, events: withHealth(ch.events, on) });
+      onChanged();
+    } catch (err) {
+      setHealth(!on); // roll back
+      onError(failure("Health alerts", err));
+    } finally {
+      setSavingHealth(false);
+    }
+  }
+
+  async function test(kind: "request" | "health" = "request") {
     setTesting(true);
     setTestResult(null);
     try {
-      await apiSend(`${API}/test`, "POST", { channelId: ch.id });
-      setTestResult({ ok: true, msg: "Test sent" });
+      await apiSend(`${API}/test`, "POST", { channelId: ch.id, kind });
+      setTestResult({ ok: true, msg: kind === "health" ? "Health test sent" : "Test sent" });
     } catch (err) {
       setTestResult({ ok: false, msg: err instanceof Error ? err.message : "Failed" });
     } finally {
@@ -248,7 +312,7 @@ function ChannelRow({
       </div>
 
       <span className="hidden shrink-0 rounded-full bg-[var(--background)] px-2 py-0.5 text-xs text-[var(--muted)] ring-1 ring-[var(--border)] sm:inline">
-        {ch.events === "all" ? "All events" : ch.events}
+        {eventsLabel(ch.events)}
       </span>
 
       {testResult && (
@@ -259,12 +323,34 @@ function ChannelRow({
 
       <div className="flex shrink-0 items-center gap-2">
         <button
-          onClick={test}
+          onClick={() => void test("request")}
           disabled={testing}
           className="rounded-lg px-2 py-1 text-xs font-medium ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--card-hover)] disabled:opacity-50"
         >
           {testing ? "..." : "Test"}
         </button>
+        <button
+          onClick={toggleHealth}
+          disabled={savingHealth}
+          aria-pressed={health}
+          title="Post when a readiness check starts failing or recovers"
+          className="rounded-lg px-2 py-1 text-xs font-medium ring-1 ring-[var(--border)] transition-colors disabled:opacity-50"
+          style={{
+            color: health ? "white" : "var(--muted)",
+            background: health ? "var(--accent)" : "transparent",
+          }}
+        >
+          {savingHealth ? "…" : health ? "Health: on" : "Health: off"}
+        </button>
+        {health && (
+          <button
+            onClick={() => void test("health")}
+            disabled={testing}
+            className="rounded-lg px-2 py-1 text-xs font-medium ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--card-hover)] disabled:opacity-50"
+          >
+            Test health
+          </button>
+        )}
         <button
           onClick={toggle}
           disabled={toggling}

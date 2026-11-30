@@ -50,6 +50,8 @@ const envSchema = z.object({
   // "false" turns off the admin-only "update available" check, which asks
   // GitHub for the latest release once a day (src/lib/update-check.ts).
   LEXARR_UPDATE_CHECK: z.string().optional(),
+  // "0" or "false" stops the background health alerts (src/lib/health-alerts.ts).
+  LEXARR_HEALTH_ALERTS: z.string().optional(),
   DATABASE_URL: z.string().optional(),
   // Build provenance baked in by the Dockerfile (see /api/version).
   GIT_SHA: z.string().optional(),

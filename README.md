@@ -209,6 +209,26 @@ still works.
 
 Without webhooks, Lexarr polls every 60 s instead.
 
+### 7 · (Optional) Health alerts (1 min)
+
+In **Admin → Settings → Notification Channels**, add a Discord, Slack or
+webhook channel and tick **Health alerts** (or switch **Health** on for an
+existing channel). Every 5 minutes Lexarr reads its readiness report
+(**Admin → Readiness**) and posts when a check starts failing (for example
+Radarr unreachable, or the nightly backup missed) and again when it
+recovers, with what was found and how to fix it.
+
+- Only failing checks alert; warnings stay on the readiness page.
+- A check must fail two runs in a row (10 minutes) to alert, and pass two
+  in a row to send "recovered". Each check alerts at most once every 6 hours.
+- They describe your server, so use an admin-only channel. **All Events**
+  doesn’t include them; a channel only gets them when Health is on.
+- **Test health** sends a sample alert marked [Test].
+- `LEXARR_HEALTH_ALERTS=0` turns them off; restart the container after.
+
+If Lexarr itself is down it can’t send anything, so keep Docker’s health
+check (or another monitor) watching `/api/livez`.
+
 ### Total time: ~10 minutes
 
 If something fails, see
@@ -260,6 +280,7 @@ Copy `.env.example` to `.env` and fill in your values:
 | `PROWLARR_API_KEY` | No | For future Prowlarr integration |
 | `LAZYLIBRARIAN_API_KEY` | No | For book request routing |
 | `LEXARR_UPDATE_CHECK` | No | Set to `false` to force the admin "update available" check off, overriding the Settings switch (see [Staying up to date](#staying-up-to-date)) |
+| `LEXARR_HEALTH_ALERTS` | No | Set to `0` or `false` to stop health alerts (see [Health alerts](#7--optional-health-alerts-1-min)) |
 
 Every other variable (proxies, extra public URLs, rate limits, notifications)
 is optional and documented inline in [`.env.example`](.env.example).
@@ -345,7 +366,8 @@ prisma/
 - [ ] The Quick Start is confirmed by someone who has never seen the repo
 - [x] A published image on `ghcr.io`, so you can `docker pull` instead of
       building from source *(since 0.32.0)*
-- [ ] Health-check failures can be sent to Lexarr's own notification channels
+- [x] Health-check failures can be sent to Lexarr's own notification channels
+      *(since 0.33.0, see [Health alerts](#7--optional-health-alerts-1-min))*
 
 Already in place: the 10-minute Quick Start, every variable documented in
 `.env.example`, a complete `docker-compose.yml` with a health check,
