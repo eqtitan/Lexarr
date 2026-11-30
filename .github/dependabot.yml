@@ -9,6 +9,10 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     groups:
+      # vitest and its plugins share a version and only install together,
+      # so every bump (major included) arrives as one PR.
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
       minor-and-patch:
         update-types: [minor, patch]
     # Major bumps of the core stack get their own planned PRs.
