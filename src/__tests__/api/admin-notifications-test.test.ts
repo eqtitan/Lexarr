@@ -186,3 +186,41 @@ describe("POST /api/admin/notifications/test", () => {
     expect(json.error).toBe("ECONNREFUSED");
   });
 });
+
+describe("POST /api/admin/notifications/test (health sample)", () => {
+  const originalFetch = global.fetch;
+
+  beforeEach(() => vi.resetAllMocks());
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("rejects an unknown kind", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+
+    const { POST } = await import("@/app/api/admin/notifications/test/route");
+    const res = await POST(makeReq({ channelId: "c1", kind: "bogus" }));
+    expect(res.status).toBe(400);
+  });
+
+  it("sends a [Test] health alert in the channel's format", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+    const { prisma } = await import("@/lib/db");
+    vi.mocked(prisma.notificationChannel.findUnique).mockResolvedValue({
+      id: "c1",
+      type: "discord",
+      webhookUrl: "https://discord.example/webhook",
+    } as never);
+
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    global.fetch = fetchMock as never;
+
+    const { POST } = await import("@/app/api/admin/notifications/test/route");
+    const res = await POST(makeReq({ channelId: "c1", kind: "health" }));
+    expect(res.status).toBe(200);
+    const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sentBody.embeds[0].title).toBe("[Test] 🔴 Lexarr: 1 health check failing");
+  });
+});

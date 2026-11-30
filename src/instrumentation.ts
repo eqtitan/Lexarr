@@ -129,5 +129,26 @@ export async function register() {
       setTimeout(() => void refreshDiscover(), complete ? DISCOVER_REFRESH_MS : DISCOVER_RETRY_MS);
     };
     setTimeout(() => void refreshDiscover(), 30_000);
+
+    // Health alerts (src/lib/health-alerts.ts): read the readiness report
+    // every 5 minutes and post failures/recoveries to admin channels.
+    // Self-rescheduling like the poller above, so runs never overlap.
+    // First run after 2 minutes, once the server and *arr clients are warm.
+    const { healthAlertsEnabled } = await import("./lib/health-alerts");
+    if (healthAlertsEnabled()) {
+      const runHealth = async () => {
+        try {
+          const { runHealthAlerts, HEALTH_ALERT_INTERVAL_MS } = await import("./lib/health-alerts");
+          await runHealthAlerts();
+          setTimeout(() => void runHealth(), HEALTH_ALERT_INTERVAL_MS);
+        } catch {
+          setTimeout(() => void runHealth(), 5 * 60_000);
+        }
+      };
+      setTimeout(() => void runHealth(), 2 * 60_000);
+    } else {
+      const { log } = await import("./lib/log");
+      log.info("health-alerts off (LEXARR_HEALTH_ALERTS)");
+    }
   }
 }

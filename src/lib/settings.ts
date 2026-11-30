@@ -133,6 +133,23 @@ export async function setSetupStatus(status: "completed" | "skipped"): Promise<v
   await writeRaw("setup.status", status);
 }
 
+/**
+ * Health-alert memory (src/lib/health-alerts.ts): per readiness check,
+ * whether it is failing, for how many runs, and whether an alert went out.
+ * Kept in the database so a restart or deploy doesn't re-send old alerts.
+ * Malformed data reads as "nothing remembered".
+ */
+export async function getHealthAlertState(): Promise<Record<string, unknown>> {
+  const raw = await readRaw("healthAlerts.state");
+  return raw && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
+}
+
+export async function setHealthAlertState(state: Record<string, unknown>): Promise<void> {
+  await writeRaw("healthAlerts.state", state);
+}
+
 // ── Test-only helpers ────────────────────────────────────────────────
 
 export const __testing = {

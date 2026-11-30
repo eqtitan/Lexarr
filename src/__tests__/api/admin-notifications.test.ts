@@ -230,3 +230,60 @@ describe("DELETE /api/admin/notifications", () => {
     );
   });
 });
+
+describe("notification channel events lists", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("POST rejects an unknown event name", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+
+    const { POST } = await import("@/app/api/admin/notifications/route");
+    const res = await POST(
+      makeReq({ name: "x", type: "discord", webhookUrl: "https://hooks.example/x", events: "all,bogus" }),
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it("POST stores a cleaned list with health alerts", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+    const { prisma } = await import("@/lib/db");
+    vi.mocked(prisma.notificationChannel.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.notificationChannel.create).mockResolvedValue({ id: "n" } as never);
+
+    const { POST } = await import("@/app/api/admin/notifications/route");
+    const res = await POST(
+      makeReq({ name: "Admins", type: "discord", webhookUrl: "https://hooks.example/a", events: " all , health " }),
+    );
+    expect(res.status).toBe(201);
+    expect(vi.mocked(prisma.notificationChannel.create).mock.calls[0][0].data.events).toBe("all,health");
+  });
+
+  it("POST without events still defaults to all", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+    const { prisma } = await import("@/lib/db");
+    vi.mocked(prisma.notificationChannel.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.notificationChannel.create).mockResolvedValue({ id: "n" } as never);
+
+    const { POST } = await import("@/app/api/admin/notifications/route");
+    await POST(makeReq({ name: "A", type: "slack", webhookUrl: "https://hooks.example/b" }));
+    expect(vi.mocked(prisma.notificationChannel.create).mock.calls[0][0].data.events).toBe("all");
+  });
+
+  it("PATCH turns health alerts on and rejects unknown names", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+    const { prisma } = await import("@/lib/db");
+    vi.mocked(prisma.notificationChannel.update).mockResolvedValue({ id: "c1" } as never);
+
+    const { PATCH } = await import("@/app/api/admin/notifications/route");
+    expect((await PATCH(makeReq({ id: "c1", events: "approved,health" }))).status).toBe(200);
+    expect(vi.mocked(prisma.notificationChannel.update)).toHaveBeenCalledWith({
+      where: { id: "c1" },
+      data: { events: "approved,health" },
+    });
+    expect((await PATCH(makeReq({ id: "c1", events: "nope" }))).status).toBe(400);
+  });
+});

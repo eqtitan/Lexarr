@@ -88,8 +88,18 @@ test("admin settings: save music regions; manage a channel; readiness; run the s
   await channel.getByRole("button", { name: "Test" }).click();
   await expect(channel.getByText("Test sent")).toBeVisible();
 
-  await channel.getByRole("button", { name: "ON" }).click();
-  await expect(channel.getByRole("button", { name: "OFF" })).toBeVisible();
+  // Health alerts are opt-in: "All events" doesn't include them.
+  await expect(channel.getByText("All events", { exact: true })).toBeVisible();
+  await channel.getByRole("button", { name: "Health: off" }).click();
+  await expect(channel.getByRole("button", { name: "Health: on" })).toBeVisible();
+  await expect(channel.getByText("All events + health alerts")).toBeVisible();
+  await channel.getByRole("button", { name: "Test health" }).click();
+  await expect(channel.getByText("Health test sent")).toBeVisible();
+  await page.reload();
+  await expect(row(page, "E2E hook", "Test").getByRole("button", { name: "Health: on" })).toBeVisible();
+
+  await channel.getByRole("button", { name: "ON", exact: true }).click();
+  await expect(channel.getByRole("button", { name: "OFF", exact: true })).toBeVisible();
 
   await channel.getByRole("button", { name: "Delete" }).click();
   await channel.getByRole("button", { name: "Confirm?" }).click();
