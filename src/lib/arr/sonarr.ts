@@ -1,4 +1,6 @@
 import { arrFetch, ArrApiError, type ArrFetchOptions } from "./_fetch";
+import { fetchAllQueuePages } from "./queue-pages";
+import type { ArrQueueRecord } from "@/types/external-apis";
 import { env } from "@/lib/env";
 import { pickDefaultProfile, SONARR_DEFAULT_PATTERNS } from "./quality-profile";
 import { getTvdbIdForTmdbTv } from "@/lib/search/tmdb";
@@ -175,6 +177,11 @@ export async function setSeriesMonitored(
 
 export async function getQueue() {
   return api("/api/v3/queue?pageSize=50");
+}
+
+/** Every queue record (all pages), for the dead-download cleanup. */
+export async function getFullQueue(): Promise<ArrQueueRecord[]> {
+  return fetchAllQueuePages((page, size) => api(`/api/v3/queue?page=${page}&pageSize=${size}`));
 }
 
 export async function getSeries(arrId: number) {

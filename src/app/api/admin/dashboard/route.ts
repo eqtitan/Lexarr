@@ -18,6 +18,7 @@ import type {
   ServiceHealthDTO,
 } from "@/types/dashboard";
 import type { ArrQueueRecord } from "@/types/external-apis";
+import { classifyQueueItem } from "@/lib/dead-downloads";
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
@@ -45,6 +46,7 @@ function normalizeQueueItem(
     statusMessages: (record.statusMessages || []).flatMap(
       (m) => m.messages || (m.title ? [m.title] : []),
     ),
+    verdict: classifyQueueItem(record),
   };
 }
 

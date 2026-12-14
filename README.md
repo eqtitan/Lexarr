@@ -281,6 +281,8 @@ Copy `.env.example` to `.env` and fill in your values:
 | `LAZYLIBRARIAN_API_KEY` | No | For book request routing |
 | `LEXARR_UPDATE_CHECK` | No | Set to `false` to force the admin "update available" check off, overriding the Settings switch (see [Staying up to date](#staying-up-to-date)) |
 | `LEXARR_HEALTH_ALERTS` | No | Set to `0` or `false` to stop health alerts (see [Health alerts](#7--optional-health-alerts-1-min)) |
+| `LEXARR_DEAD_DOWNLOAD_CLEANUP` | No | `dead-only` (default) removes downloads that will never import and blocklists them; finished downloads waiting for a manual import are kept and shown on the dashboard. `all-warnings` also removes those; `off` removes nothing |
+| `LEXARR_DEAD_DOWNLOAD_GRACE_HOURS` | No | Hours a download must stay dead before it is removed, counted from when Lexarr first sees the problem (default `2`) |
 
 Every other variable (proxies, extra public URLs, rate limits, notifications)
 is optional and documented inline in [`.env.example`](.env.example).

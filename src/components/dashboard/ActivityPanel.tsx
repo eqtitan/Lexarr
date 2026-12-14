@@ -25,6 +25,7 @@ const LABELS: Record<string, string> = {
   stalled: "Stalled",
   denied: "Denied",
   cancelled: "Cancelled",
+  download_removed: "Download removed",
 };
 
 const COLORS: Record<string, string> = {
@@ -34,6 +35,7 @@ const COLORS: Record<string, string> = {
   stalled: "var(--warning)",
   denied: "var(--muted)",
   cancelled: "var(--muted)",
+  download_removed: "var(--warning)",
 };
 
 const MEDIA: Record<string, string> = { movie: "🎬", tv: "📺", music: "🎵", book: "📚" };
@@ -48,7 +50,7 @@ export type ActivityFilter = (typeof FILTERS)[number]["id"];
 
 function matches(item: ActivityItem, filter: ActivityFilter): boolean {
   if (filter === "all") return true;
-  if (filter === "problems") return item.event === "failed" || item.event === "stalled";
+  if (filter === "problems") return item.event === "failed" || item.event === "stalled" || item.event === "download_removed";
   return item.event === filter;
 }
 

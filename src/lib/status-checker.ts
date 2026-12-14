@@ -20,8 +20,6 @@
  */
 import { prisma } from "./db";
 import { log } from "./log";
-import * as radarr from "./arr/radarr";
-import * as sonarr from "./arr/sonarr";
 import * as lidarr from "./arr/lidarr";
 import { notify } from "./notifications";
 import { sendToArrAndUpdateStatus } from "./services/request";
@@ -30,7 +28,6 @@ import { getMediaState } from "./arr/media-state";
 import * as lazylibrarian from "./arr/lazylibrarian";
 import { PIPELINE_RULES, isUnreleased, IN_THEATERS_MESSAGE } from "./pipeline-rules";
 import type { MediaType } from "@/types";
-import type { ArrQueueRecord } from "@/types/external-apis";
 import type { Prisma } from "@prisma/client";
 
 /**
@@ -979,52 +976,6 @@ export async function checkMusicImport(artistId: number, artistMbid?: string | n
   return updated;
 }
 
-/**
- * Clean dead downloads from *arr queues.
- * Removes items stuck in "warning" state for > 2 hours and blocklists them.
- */
-export async function cleanDeadDownloads(): Promise<number> {
-  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-  let cleaned = 0;
-
-  const queues = await Promise.all([
-    radarr.getQueue().catch((err: unknown) => {
-      log.warn("cleanDeadDownloads: Radarr queue fetch failed", { err });
-      return { records: [] as ArrQueueRecord[] };
-    }),
-    sonarr.getQueue().catch((err: unknown) => {
-      log.warn("cleanDeadDownloads: Sonarr queue fetch failed", { err });
-      return { records: [] as ArrQueueRecord[] };
-    }),
-    lidarr.getQueue().catch((err: unknown) => {
-      log.warn("cleanDeadDownloads: Lidarr queue fetch failed", { err });
-      return { records: [] as ArrQueueRecord[] };
-    }),
-  ]);
-
-  const services = [
-    { records: queues[0].records || [], del: radarr.deleteQueueItem },
-    { records: queues[1].records || [], del: sonarr.deleteQueueItem },
-    { records: queues[2].records || [], del: lidarr.deleteQueueItem },
-  ];
-
-  for (const svc of services) {
-    for (const item of svc.records) {
-      if (
-        item.trackedDownloadStatus === "warning" &&
-        item.added &&
-        new Date(item.added) < twoHoursAgo
-      ) {
-        try {
-          await svc.del(item.id, true);
-          cleaned++;
-        } catch (err) {
-          log.warn("cleanDeadDownloads: removing a dead download failed", { err });
-          // Skip items that fail to delete
-        }
-      }
-    }
-  }
-
-  return cleaned;
-}
+// Dead-download cleanup lives in dead-downloads.ts (issue 28); re-exported
+// here because instrumentation.ts imports it from the status checker.
+export { cleanDeadDownloads } from "./dead-downloads";

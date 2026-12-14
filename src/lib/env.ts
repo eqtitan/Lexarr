@@ -52,6 +52,10 @@ const envSchema = z.object({
   LEXARR_UPDATE_CHECK: z.string().optional(),
   // "0" or "false" stops the background health alerts (src/lib/health-alerts.ts).
   LEXARR_HEALTH_ALERTS: z.string().optional(),
+  // Dead-download cleanup (src/lib/dead-downloads.ts): off | dead-only (default) | all-warnings.
+  LEXARR_DEAD_DOWNLOAD_CLEANUP: z.string().optional(),
+  // Hours a download must stay dead before it is removed (default 2).
+  LEXARR_DEAD_DOWNLOAD_GRACE_HOURS: z.string().optional(),
   DATABASE_URL: z.string().optional(),
   // Build provenance baked in by the Dockerfile (see /api/version).
   GIT_SHA: z.string().optional(),

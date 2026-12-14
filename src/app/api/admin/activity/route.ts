@@ -9,7 +9,7 @@ import { auth } from "@/lib/auth/config";
  * no webhook channel configured -- this is the admin dashboard's
  * notification inbox.
  */
-const ACTIVITY_EVENTS = ["submitted", "available", "failed", "stalled", "denied", "cancelled"] as const;
+const ACTIVITY_EVENTS = ["submitted", "available", "failed", "stalled", "denied", "cancelled", "download_removed"] as const;
 const DEFAULT_DAYS = 14;
 const MAX_DAYS = 90;
 const MAX_ITEMS = 200;
@@ -26,6 +26,12 @@ function summarize(event: string, detail: string | null, lastError: string | nul
     return null;
   }
   if (event === "submitted") return d.auto ? "Auto-approved" : null;
+  if (event === "download_removed") {
+    // dead-downloads.ts: a dead download removed from the client and blocklisted.
+    const svc = typeof d.service === "string" ? d.service : "the *arr";
+    const why = typeof d.reason === "string" ? `: ${d.reason}` : "";
+    return `Removed from ${svc} and blocklisted${why}`.replace(/\s+/g, " ").trim().slice(0, 160);
+  }
   if (event === "failed" || event === "stalled") {
     const why = typeof d.error === "string" ? d.error : lastError;
     return why ? why.replace(/\s+/g, " ").trim().slice(0, 160) : null;

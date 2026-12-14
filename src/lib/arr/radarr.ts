@@ -1,4 +1,6 @@
 import { arrFetch, ArrApiError, type ArrFetchOptions } from "./_fetch";
+import { fetchAllQueuePages } from "./queue-pages";
+import type { ArrQueueRecord } from "@/types/external-apis";
 import { env } from "@/lib/env";
 import { pickDefaultProfile, RADARR_DEFAULT_PATTERNS } from "./quality-profile";
 import { libraryCache } from "@/lib/cache";
@@ -141,6 +143,11 @@ export async function setMovieMonitored(
 
 export async function getQueue() {
   return api("/api/v3/queue?pageSize=50");
+}
+
+/** Every queue record (all pages), for the dead-download cleanup. */
+export async function getFullQueue(): Promise<ArrQueueRecord[]> {
+  return fetchAllQueuePages((page, size) => api(`/api/v3/queue?page=${page}&pageSize=${size}`));
 }
 
 export async function getMovie(arrId: number) {

@@ -128,6 +128,11 @@ export interface ArrQueueRecord {
   trackedDownloadStatus?: string;
   statusMessages?: { messages?: string[]; title?: string }[];
   added?: string;
+  /** The download client's id. Sonarr returns one record per episode of a
+   *  season pack, all with the same downloadId. */
+  downloadId?: string;
+  /** Set by the *arr when the download client reports a problem. */
+  errorMessage?: string;
 }
 
 export interface ArrQueueResponse {

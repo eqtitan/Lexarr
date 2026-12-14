@@ -139,3 +139,47 @@ describe("generateWarnings -- 'Failed to route' and 'Stalled' rules carry their 
     );
   });
 });
+
+describe("generateWarnings -- queue items (issue 28)", () => {
+  const item = (over: Record<string, unknown> = {}) => ({
+    id: 7,
+    title: "Show.S01.1080p",
+    status: "completed",
+    progress: 100,
+    sizeGB: 20,
+    downloadedGB: 20,
+    eta: null,
+    indexer: null,
+    downloadClient: "NZBGet",
+    source: "sonarr" as const,
+    contentId: 1,
+    statusMessages: ["Single episode file contains all episodes in seasons. Review file name or manually import"],
+    ...over,
+  });
+
+  it("a finished download waiting for an import is a 'Needs manual import' warning with no blocklist action", () => {
+    const warnings = generateWarnings({ ...emptyInput, active: [], queue: [item({ status: "warning", verdict: "needs-import" })] });
+    const w = warnings.find((x) => x.title === "Needs manual import: Show.S01.1080p");
+    expect(w).toMatchObject({ severity: "warning" });
+    expect(w?.detail).toContain("Manual Import");
+    expect(w?.detail).toContain("Sonarr");
+    expect(w).not.toHaveProperty("queueId");
+    expect(warnings.find((x) => x.title.startsWith("Failed download"))).toBeUndefined();
+  });
+
+  it("a dead download is still a critical 'Failed download' with the blocklist action", () => {
+    const warnings = generateWarnings({
+      ...emptyInput,
+      active: [],
+      queue: [item({ status: "warning", verdict: "dead", progress: 40 })],
+    });
+    expect(warnings).toContainEqual(
+      expect.objectContaining({ severity: "critical", title: "Failed download: Show.S01.1080p", queueId: 7, queueSource: "sonarr" }),
+    );
+  });
+
+  it("a dead verdict alone (status still 'downloading') is flagged too", () => {
+    const warnings = generateWarnings({ ...emptyInput, active: [], queue: [item({ status: "downloading", verdict: "dead", progress: 40 })] });
+    expect(warnings.find((x) => x.title.startsWith("Failed download"))).toBeDefined();
+  });
+});

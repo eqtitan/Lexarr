@@ -53,7 +53,7 @@ describe("GET /api/admin/activity", () => {
       where: { event: { in: string[] }; createdAt: { gte: Date } };
       orderBy: unknown;
     };
-    expect(arg.where.event.in.sort()).toEqual(["available", "cancelled", "denied", "failed", "stalled", "submitted"]);
+    expect(arg.where.event.in.sort()).toEqual(["available", "cancelled", "denied", "download_removed", "failed", "stalled", "submitted"]);
     const ageDays = (Date.now() - arg.where.createdAt.gte.getTime()) / 86_400_000;
     expect(ageDays).toBeGreaterThan(2.99);
     expect(ageDays).toBeLessThan(3.01);
@@ -88,5 +88,29 @@ describe("GET /api/admin/activity", () => {
     expect(activity.map((a: { id: string }) => a.id)).toEqual(["f", "l"]);
     expect(activity[0]).toMatchObject({ event: "failed", title: "Dune", user: "alice", summary: expect.stringContaining("No releases found") });
     expect(activity[1].summary).toBe("Arrived after Lexarr had given up");
+  });
+});
+
+describe("GET /api/admin/activity: download removals (issue 28)", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("explains what was removed and why", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(admin as never);
+    const { prisma } = await import("@/lib/db");
+    vi.mocked(prisma.pipelineEvent.findMany).mockResolvedValue([
+      ev("d", "download_removed", new Date(Date.now() - 60_000), {
+        status: "downloading",
+        detail: JSON.stringify({ service: "radarr", reason: "The download is stalled with no connections", problemMinutes: 130 }),
+      }),
+    ] as never);
+    const { GET } = await import("@/app/api/admin/activity/route");
+
+    const { activity } = await (await GET(makeReq("http://x/api/admin/activity"))).json();
+
+    expect(activity[0]).toMatchObject({
+      event: "download_removed",
+      summary: "Removed from radarr and blocklisted: The download is stalled with no connections",
+    });
   });
 });
