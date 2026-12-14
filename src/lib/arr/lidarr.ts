@@ -1,4 +1,6 @@
 import { arrFetch, ArrApiError, type ArrFetchOptions } from "./_fetch";
+import { fetchAllQueuePages } from "./queue-pages";
+import type { ArrQueueRecord } from "@/types/external-apis";
 import { env } from "@/lib/env";
 import { pickDefaultProfile, LIDARR_DEFAULT_PATTERNS } from "./quality-profile";
 
@@ -373,6 +375,11 @@ export async function getIndexerStats() {
 
 export async function getQueue() {
   return api("/api/v1/queue?pageSize=50");
+}
+
+/** Every queue record (all pages), for the dead-download cleanup. */
+export async function getFullQueue(): Promise<ArrQueueRecord[]> {
+  return fetchAllQueuePages((page, size) => api(`/api/v1/queue?page=${page}&pageSize=${size}`));
 }
 
 export async function getSystemStatus() {

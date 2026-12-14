@@ -37,7 +37,19 @@ export function generateWarnings(input: WarningInput): DashboardWarning[] {
   // dashboard can wire a per-warning Blocklist button that dispatches
   // DELETE against the right *arr.
   for (const item of input.queue) {
-    if (item.status === "failed" || item.status === "warning") {
+    // Finished but waiting on a person: not a failure, and blocklisting it
+    // would throw away a good download (issue 28).
+    if (item.verdict === "needs-import") {
+      warnings.push({
+        severity: "warning",
+        title: `Needs manual import: ${item.title}`,
+        detail:
+          (item.statusMessages.join("; ") || "Finished, waiting for an import") +
+          ` -- import it in ${item.source[0].toUpperCase()}${item.source.slice(1)} (Activity -> Queue -> Manual Import).`,
+      });
+      continue;
+    }
+    if (item.status === "failed" || item.status === "warning" || item.verdict === "dead") {
       warnings.push({
         severity: "critical",
         title: `Failed download: ${item.title}`,

@@ -50,6 +50,9 @@ export interface QueueItemDTO {
   /** The arr-internal content ID (movieId / seriesId / artistId) */
   contentId: number | null;
   statusMessages: string[];
+  /** dead-downloads.ts classifyQueueItem(): "needs-import" means finished but
+   *  waiting on a manual import, so it must not be offered for blocklisting. */
+  verdict?: "ok" | "dead" | "needs-import";
 }
 
 // ── Services ────────────────────────────────────────────────────────────

@@ -10,6 +10,16 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Fixed
+- **The dead-download cleanup no longer deletes downloads that only need a manual import** ([#28](https://github.com/eqtitan/Lexarr/issues/28), reported with a detailed analysis by @matthew-hakes). Every queue item marked "warning" used to be removed and blocklisted once its grab was 2 hours old, including finished downloads Sonarr or Radarr was only waiting to import. Now each download is sorted: **dead** (the client failed it, lost files, or it stalled before finishing) is removed and blocklisted as before; **needs a manual import** (finished, `importPending`/`importBlocked`) is never removed in the default mode and shows on the admin dashboard as "Needs manual import" instead of a critical "Failed download" with a Blocklist button.
+- **The 2-hour wait counts from when the problem appears,** not from the grab, so a long download that finishes with a warning gets its full grace period. A restart starts the clock again, which can only delay a removal.
+- **A season pack is removed once,** not once per episode record, which ended bursts of failed-delete warnings.
+- **The cleanup reads the whole queue.** It only ever saw the first 50 records.
+
+### Added
+- **Removals are visible.** Each removal is logged with the release, the reason and how long it was dead, and is added to the request's history and the admin Activity feed ("Download removed", under Problems).
+- **Settings:** `LEXARR_DEAD_DOWNLOAD_CLEANUP` = `dead-only` (default), `all-warnings` (also removes finished downloads waiting for an import, the old behaviour) or `off`; `LEXARR_DEAD_DOWNLOAD_GRACE_HOURS` (default 2).
+
 ## [0.33.0] — 2026-11-30
 
 ### Added
