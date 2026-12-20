@@ -27,7 +27,7 @@ export async function GET() {
   return NextResponse.json({
     jellyfinUrl: env().JELLYFIN_URL || null,
     // Feature flags — control optional login methods without a rebuild
-    plexEnabled: isPlexEnabled(),
+    plexEnabled: await isPlexEnabled(),
     jellyfinEnabled: isJellyfinEnabled(), // default on
     // The login page hides its Register tab when sign-ups are closed.
     registrationOpen: await registrationOpen(),

@@ -10,12 +10,16 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
-### Breaking
-- **Plex sign-in now needs `PLEX_SERVER_ID`.** Set it to your Plex server's machine identifier (open `http://<plex-host>:32400/identity` and copy `machineIdentifier`; comma-separate several servers). Until it is set, Plex sign-in stays off even with `AUTH_PLEX_ENABLED=true`, and the readiness report and setup guide say why. Installs that don't use Plex are unaffected.
+### Added
+- **Connect your own Plex server for sign-in, no `.env` edit.** On a fresh install the person setting Lexarr up can sign in with their own Plex account: they become admin and the Plex servers their account owns are saved as the ones whose users may sign in. Admins can also connect, reconnect or disconnect Plex from the setup guide's sign-in step or Admin → Settings → Plex sign-in. `PLEX_SERVER_ID` still works as an optional override.
+- **The setup guide shows which Jellyfin server sign-in checks passwords against.**
 
 ### Security
-- **Plex sign-in only lets in people who own or were shared your Plex server.** Before, any plex.tv account in the world could sign in and get a Lexarr account, because the token was only checked for belonging to *some* Plex user. Lexarr now asks plex.tv which servers the account can reach and refuses the sign-in unless one of them is `PLEX_SERVER_ID`. If plex.tv can't be reached, the sign-in is refused, not waved through.
-- **`AUTH_JELLYFIN_ENABLED=false` really turns Jellyfin sign-in off.** It used to hide only the button; a direct call to the sign-in endpoint still worked. Plex got the same fix earlier.
+- **Plex sign-in only lets in people who own or were shared your Plex server.** Before, any plex.tv account in the world could sign in and get a Lexarr account, because the token was only checked for belonging to *some* Plex user. Lexarr now asks plex.tv which servers the account can reach and refuses the sign-in unless one is connected. If plex.tv can't be reached, the sign-in is refused, not waved through.
+- **`AUTH_JELLYFIN_ENABLED=false` really turns Jellyfin sign-in off.** It used to hide only the button; a direct call to the sign-in endpoint still worked.
+
+### Changed
+- **Existing installs with `AUTH_PLEX_ENABLED=true`:** until a Plex server is connected, only an admin whose account is linked to Plex can sign in with Plex (which connects their server), and other Plex users are refused. Connect the server once from Admin → Settings, or sign in with Plex as the admin. An install with an admin that never turned on Plex keeps Plex off until an admin connects it; `AUTH_PLEX_ENABLED=false` keeps it off for good.
 
 ### Fixed
 - **Plex or Jellyfin users whose name matches an existing account can sign in.** The unique user name made the sign-in fail with no explanation. They now get the first free name of `bob (Jellyfin)`, `bob (Jellyfin) 2` and so on; the existing account is never touched or linked. A Plex email another account already uses is skipped instead of failing the sign-in too.

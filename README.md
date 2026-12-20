@@ -276,8 +276,8 @@ Copy `.env.example` to `.env` and fill in your values:
 | `LIDARR_API_KEY` | Yes | Find in Lidarr > Settings > General > API Key |
 | `TMDB_API_KEY` | Yes | Free key from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) |
 | `JELLYFIN_URL` | No | Enables Jellyfin login (e.g. `http://192.168.1.100:8096`) |
-| `AUTH_PLEX_ENABLED` | No | `true` turns on Plex sign-in (also needs `PLEX_SERVER_ID`) |
-| `PLEX_SERVER_ID` | With Plex | Machine identifier of your Plex server, from `http://<plex-host>:32400/identity` (`machineIdentifier`). Only people who own or were shared this server can sign in with Plex. Comma-separate several servers |
+| `AUTH_PLEX_ENABLED` | No | Plex sign-in is offered on a fresh install and once an admin connects a Plex server (setup guide or Admin → Settings). `false` turns it off for good; `true` keeps it available on an existing install so an admin can connect by signing in with Plex |
+| `PLEX_SERVER_ID` | No | Optional override for the connected Plex server(s): machine identifier from `http://<plex-host>:32400/identity`, comma-separated. Only people who own or were shared these servers can sign in with Plex |
 | `PLEX_CLIENT_ID` | No | Defaults to `lexarr`. The client name Lexarr shows to plex.tv |
 | `AUTH_JELLYFIN_ENABLED` | No | Jellyfin sign-in is on by default; `false` turns it off |
 | `PROWLARR_API_KEY` | No | For future Prowlarr integration |

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import NotificationChannelsSection from "@/components/admin/settings/NotificationChannelsSection";
 import UpdateNoticeSection from "@/components/admin/settings/UpdateNoticeSection";
+import PlexServerSection from "@/components/admin/settings/PlexServerSection";
 import { apiSend, failure, useApi } from "@/lib/use-api";
 import type { ReadinessReport, ReadinessCheck } from "@/lib/readiness";
 import type { SetupInfo } from "@/lib/setup";
@@ -68,7 +69,7 @@ function SignIn({ info }: { info: SetupInfo | undefined }) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-[var(--muted)]">
-        You&apos;re the admin. Here&apos;s how everyone else gets in. These are set in <code>.env</code>.
+        You&apos;re the admin. Here&apos;s how everyone else gets in. Sign-up and Jellyfin are set in <code>.env</code>; connect Plex right here.
       </p>
       <ul className={`${card} text-sm`} style={{ background: "var(--card)" }}>
         <li>
@@ -81,17 +82,13 @@ function SignIn({ info }: { info: SetupInfo | undefined }) {
         </li>
         <li>
           <span className="font-medium">Jellyfin sign-in: {on(info?.jellyfinEnabled)}.</span>{" "}
-          <span className="text-[var(--muted)]">Needs JELLYFIN_URL. Turn it off with AUTH_JELLYFIN_ENABLED=false.</span>
-        </li>
-        <li>
-          <span className="font-medium">Plex sign-in: {on(info?.plexEnabled)}.</span>{" "}
           <span className="text-[var(--muted)]">
-            {info?.plexNeedsServerId
-              ? "Set PLEX_SERVER_ID to your server's machineIdentifier (from http://<plex-host>:32400/identity) to turn it on."
-              : "Turn it on with AUTH_PLEX_ENABLED=true and PLEX_SERVER_ID; only people your Plex server is shared with can sign in."}
+            {info?.jellyfinServer ? <>Anyone with an account on your Jellyfin server ({info.jellyfinServer}) can sign in. </> : null}
+            Change the server with JELLYFIN_URL, or turn it off with AUTH_JELLYFIN_ENABLED=false.
           </span>
         </li>
       </ul>
+      <PlexServerSection />
       <p className="text-xs text-[var(--muted)]">
         New accounts need your approval for requests unless you mark them trusted under Admin → Users.
       </p>

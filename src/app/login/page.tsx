@@ -1,6 +1,7 @@
 "use client";
 
 import { signIn } from "next-auth/react";
+import { getPlexTokenViaPin, PlexPinError } from "@/lib/plex-pin-client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -99,52 +100,18 @@ export default function LoginPage() {
     setPlexLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/auth/plex", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        // 503 from Plex → their side. Otherwise generic.
+      const plexToken = await getPlexTokenViaPin();
+      // Create a real NextAuth session with the Plex token
+      const result = await signIn("plex", { plexToken, redirect: false });
+      if (result?.error) {
         setError(
-          res.status === 502 || res.status === 503
-            ? "Plex is currently unavailable. Try again later or sign in another way."
-            : "Failed to start Plex login",
+          "Plex sign-in didn't work. Only people your Plex server is shared with can sign in; ask the person who runs Lexarr.",
         );
-        return;
+      } else {
+        router.push("/");
       }
-      // Open Plex auth in new window
-      const authWindow = window.open(
-        data.authUrl,
-        "plex-auth",
-        "width=600,height=700",
-      );
-
-      // Poll for completion. The pin id is tracked server-side via the
-      // httpOnly cookie the POST above set — nothing to pass here.
-      const pollPin = async () => {
-        try {
-          const check = await fetch("/api/auth/plex");
-          const checkData = await check.json();
-          if (checkData.authenticated && checkData.plexToken) {
-            clearInterval(interval);
-            authWindow?.close();
-            // Create a real NextAuth session with the Plex token
-            const result = await signIn("plex", {
-              plexToken: checkData.plexToken,
-              redirect: false,
-            });
-            if (result?.error) {
-              setError("Plex authentication failed");
-            } else {
-              router.push("/");
-            }
-          }
-        } catch {
-          // Transient network error: keep polling until the 5-minute cap.
-        }
-      };
-      const interval = setInterval(() => void pollPin(), 2000);
-
-      // Stop polling after 5 minutes
-      setTimeout(() => clearInterval(interval), 300000);
+    } catch (err) {
+      setError(err instanceof PlexPinError ? err.message : "Plex authentication failed");
     } finally {
       setPlexLoading(false);
     }
@@ -159,7 +126,7 @@ export default function LoginPage() {
         Sign in to request media
       </p>
 
-      {/* Plex SSO button — shown only when enabled via AUTH_PLEX_ENABLED */}
+      {/* Plex SSO button — shown only when Plex sign-in is on (see plexMode) */}
       {authConfig.plexEnabled && (
         <>
           <button
@@ -167,7 +134,7 @@ export default function LoginPage() {
             disabled={plexLoading}
             className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#e5a00d] py-3 font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {plexLoading ? "Opening Plex..." : "Sign in with Plex"}
+            {plexLoading ? "Waiting for Plex…" : "Sign in with Plex"}
           </button>
 
           <div className="mb-4 flex items-center gap-3">

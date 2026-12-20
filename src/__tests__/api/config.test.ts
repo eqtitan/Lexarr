@@ -25,6 +25,8 @@ describe("GET /api/config", () => {
   });
 
   it("returns nulls/defaults when nothing is configured", async () => {
+    const prisma = await testPrisma();
+    await prisma.user.create({ data: { name: "admin", role: "admin" } });
     const { GET } = await import("@/app/api/config/route");
     const res = await GET();
     const json = await (res as Response).json();
@@ -44,21 +46,25 @@ describe("GET /api/config", () => {
     expect(json.unraidBaseUrl).toBe("http://unraid.local");
   });
 
-  it("enables plex when AUTH_PLEX_ENABLED=true and PLEX_SERVER_ID is set", async () => {
-    process.env.AUTH_PLEX_ENABLED = "true";
-    process.env.PLEX_SERVER_ID = "my-server";
+  it("offers Plex on a fresh install, so the person setting up can use their own Plex", async () => {
     const { GET } = await import("@/app/api/config/route");
-    const res = await GET();
-    const json = await (res as Response).json();
-    expect(json.plexEnabled).toBe(true);
+    expect((await ((await GET()) as Response).json()).plexEnabled).toBe(true);
   });
 
-  it("keeps plex off without PLEX_SERVER_ID (any Plex account could sign in)", async () => {
-    process.env.AUTH_PLEX_ENABLED = "true";
-    delete process.env.PLEX_SERVER_ID;
+  it("keeps Plex off once an admin exists and no Plex server is connected", async () => {
+    const prisma = await testPrisma();
+    await prisma.user.create({ data: { name: "admin", role: "admin" } });
     const { GET } = await import("@/app/api/config/route");
-    const json = await ((await GET()) as Response).json();
-    expect(json.plexEnabled).toBe(false);
+    expect((await ((await GET()) as Response).json()).plexEnabled).toBe(false);
+  });
+
+  it("offers Plex once a server is connected", async () => {
+    const prisma = await testPrisma();
+    await prisma.user.create({ data: { name: "admin", role: "admin" } });
+    const { setPlexServers } = await import("@/lib/settings");
+    await setPlexServers([{ id: "srv", name: "Home" }]);
+    const { GET } = await import("@/app/api/config/route");
+    expect((await ((await GET()) as Response).json()).plexEnabled).toBe(true);
   });
 
   it("disables jellyfin only when AUTH_JELLYFIN_ENABLED=false", async () => {

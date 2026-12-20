@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
 import { authenticateJellyfin, isJellyfinEnabled } from "@/lib/auth/jellyfin";
-import { getPlexUser, hasPlexServerAccess, isPlexEnabled } from "@/lib/auth/plex";
+import { authorizePlex } from "@/lib/auth/plex-signin";
 import { upsertSsoUser } from "@/lib/auth/sso-user";
 import bcrypt from "bcryptjs";
 import { clearFailures, isLockedOut, recordFailure } from "@/lib/login-lockout";
@@ -28,22 +28,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         plexToken: { label: "Plex Token", type: "text" },
       },
       async authorize(credentials) {
-        if (!isPlexEnabled() || !credentials?.plexToken) return null;
+        if (!credentials?.plexToken) return null;
         try {
-          const plexUser = await getPlexUser(credentials.plexToken as string);
-          // A plex.tv token only proves someone has *a* Plex account.
-          // Only people who own or were shared the operator's server
-          // (PLEX_SERVER_ID) get in.
-          if (!(await hasPlexServerAccess(credentials.plexToken as string))) {
-            log.warn("auth: Plex sign-in refused, account has no access to this Plex server", { plexId: plexUser.plexId });
-            return null;
-          }
-          const user = await upsertSsoUser("plex", {
-            externalId: plexUser.plexId,
-            name: plexUser.name,
-            email: plexUser.email,
-            avatar: plexUser.avatar,
-          });
+          // Server-membership rules and first-admin setup: plex-signin.ts.
+          const user = await authorizePlex(credentials.plexToken as string);
+          if (!user) return null;
           return {
             id: user.id,
             name: user.name,

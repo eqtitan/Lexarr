@@ -75,11 +75,13 @@ dashboard), you'll need to add explicit CORS headers — don't just enable
       the admin UI.
 - [ ] Registration is gated — once an admin exists, new signups are
       blocked unless `REGISTRATION_OPEN=true` is set.
-- [ ] Plex sign-in is off unless `AUTH_PLEX_ENABLED=true` and
-      `PLEX_SERVER_ID` are set, and then only admits accounts that own
-      or were shared that Plex server. Jellyfin sign-in is on by default
-      for anyone with an account on your Jellyfin server; set
-      `AUTH_JELLYFIN_ENABLED=false` if you don't use it.
+- [ ] Plex sign-in only admits accounts that own or were shared the
+      Plex server you connected (Admin → Settings → Plex sign-in). On a
+      fresh install it's offered so you can sign in with your own Plex;
+      set `AUTH_PLEX_ENABLED=false` if you never use Plex. Jellyfin
+      sign-in is on by default for anyone with an account on your
+      Jellyfin server; set `AUTH_JELLYFIN_ENABLED=false` if you don't
+      use it.
 - [ ] Rate limits applied on auth (5/min), search (30/min), request
       (10/min). Tuneable in `src/lib/rate-limit.ts`.
 

@@ -1,7 +1,7 @@
 /**
- * The Plex and Jellyfin NextAuth providers enforce their switches and the
- * Plex server-membership check server-side, so calling the sign-in
- * endpoint directly can't get around the login page.
+ * The Plex and Jellyfin NextAuth providers enforce their rules server-side,
+ * so calling the sign-in endpoint directly can't get around the login page.
+ * (Plex's rules themselves: db/plex-signin.db.test.ts.)
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
@@ -22,7 +22,7 @@ vi.mock("@/lib/login-lockout", () => ({
   clearFailures: vi.fn(),
 }));
 vi.mock("@/lib/auth/jellyfin", () => ({ authenticateJellyfin: vi.fn(), isJellyfinEnabled: vi.fn() }));
-vi.mock("@/lib/auth/plex", () => ({ getPlexUser: vi.fn(), hasPlexServerAccess: vi.fn(), isPlexEnabled: vi.fn() }));
+vi.mock("@/lib/auth/plex-signin", () => ({ authorizePlex: vi.fn() }));
 vi.mock("@/lib/auth/sso-user", () => ({ upsertSsoUser: vi.fn() }));
 
 const user = { id: "u1", name: "bob", email: null, avatar: null, sessionVersion: 0 };
@@ -61,41 +61,28 @@ describe("jellyfin provider", () => {
 });
 
 describe("plex provider", () => {
-  beforeEach(async () => {
-    const plex = await import("@/lib/auth/plex");
-    vi.mocked(plex.isPlexEnabled).mockReturnValue(true);
-    vi.mocked(plex.getPlexUser).mockResolvedValue({ plexId: "42", name: "stranger", email: "s@example.com", avatar: undefined } as never);
-  });
-
-  it("refuses a Plex account that has no access to the configured server", async () => {
-    const plex = await import("@/lib/auth/plex");
-    const { upsertSsoUser } = await import("@/lib/auth/sso-user");
-    vi.mocked(plex.hasPlexServerAccess).mockResolvedValue(false);
-    expect(await providers.plex({ plexToken: "tok" })).toBeNull();
-    expect(upsertSsoUser).not.toHaveBeenCalled();
-  });
-
-  it("refuses when plex.tv can't confirm access", async () => {
-    const plex = await import("@/lib/auth/plex");
-    const { upsertSsoUser } = await import("@/lib/auth/sso-user");
-    vi.mocked(plex.hasPlexServerAccess).mockRejectedValue(new Error("503"));
-    expect(await providers.plex({ plexToken: "tok" })).toBeNull();
-    expect(upsertSsoUser).not.toHaveBeenCalled();
-  });
-
-  it("signs in a member of the server", async () => {
-    const plex = await import("@/lib/auth/plex");
-    const { upsertSsoUser } = await import("@/lib/auth/sso-user");
-    vi.mocked(plex.hasPlexServerAccess).mockResolvedValue(true);
-    vi.mocked(upsertSsoUser).mockResolvedValue(user as never);
+  it("signs in whoever authorizePlex accepts", async () => {
+    const { authorizePlex } = await import("@/lib/auth/plex-signin");
+    vi.mocked(authorizePlex).mockResolvedValue(user as never);
     expect(await providers.plex({ plexToken: "tok" })).toMatchObject({ id: "u1" });
-    expect(upsertSsoUser).toHaveBeenCalledWith("plex", expect.objectContaining({ externalId: "42" }));
+    expect(authorizePlex).toHaveBeenCalledWith("tok");
   });
 
-  it("does nothing when Plex sign-in is off", async () => {
-    const plex = await import("@/lib/auth/plex");
-    vi.mocked(plex.isPlexEnabled).mockReturnValue(false);
+  it("refuses when authorizePlex says no", async () => {
+    const { authorizePlex } = await import("@/lib/auth/plex-signin");
+    vi.mocked(authorizePlex).mockResolvedValue(null);
     expect(await providers.plex({ plexToken: "tok" })).toBeNull();
-    expect(plex.getPlexUser).not.toHaveBeenCalled();
+  });
+
+  it("refuses, without throwing, when plex.tv errors", async () => {
+    const { authorizePlex } = await import("@/lib/auth/plex-signin");
+    vi.mocked(authorizePlex).mockRejectedValue(new Error("503"));
+    expect(await providers.plex({ plexToken: "tok" })).toBeNull();
+  });
+
+  it("ignores a call with no token", async () => {
+    const { authorizePlex } = await import("@/lib/auth/plex-signin");
+    expect(await providers.plex({})).toBeNull();
+    expect(authorizePlex).not.toHaveBeenCalled();
   });
 });

@@ -86,14 +86,6 @@ export function securityChecks(e = env()): ReadinessCheck[] {
       ? warn({ id: "registration", group: g, label: "Sign-ups", detail: "Open: anyone who can reach Lexarr can create an account", fix: "Unset REGISTRATION_OPEN unless you mean to allow self sign-up." })
       : ok({ id: "registration", group: g, label: "Sign-ups", detail: "Closed; admins add users" }),
   );
-
-  if (e.AUTH_PLEX_ENABLED === "true") {
-    out.push(
-      (e.PLEX_SERVER_ID ?? "").trim()
-        ? ok({ id: "plex-server", group: g, label: "Plex sign-in", detail: "Limited to users of your Plex server" })
-        : warn({ id: "plex-server", group: g, label: "Plex sign-in", detail: "Off: AUTH_PLEX_ENABLED is on but PLEX_SERVER_ID is not set", fix: "Open http://<plex-host>:32400/identity, copy machineIdentifier into PLEX_SERVER_ID and restart." }),
-    );
-  }
   return out;
 }
 

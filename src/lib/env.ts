@@ -43,9 +43,11 @@ const envSchema = z.object({
   BAZARR_API_KEY: z.string().optional(),
   LASTFM_API_KEY: z.string().optional(),
   PLEX_CLIENT_ID: z.string().optional(),
-  AUTH_PLEX_ENABLED: z.string().optional(), // "true" to turn on Plex sign-in (also needs PLEX_SERVER_ID)
-  // Machine identifier(s) of the Plex server(s) whose users may sign in
-  // (comma-separated). Required for Plex sign-in. See src/lib/auth/plex.ts.
+  // "false" turns Plex sign-in off; "true" keeps it available to connect a
+  // server on an existing install. See PlexMode in src/lib/auth/plex.ts.
+  AUTH_PLEX_ENABLED: z.string().optional(),
+  // Optional override: machine identifier(s) of the Plex server(s) whose
+  // users may sign in (comma-separated). Normally connected in the UI.
   PLEX_SERVER_ID: z.string().optional(),
   AUTH_JELLYFIN_ENABLED: z.string().optional(), // default on; "false" turns Jellyfin sign-in off
   JELLYFIN_URL: z.string().optional(),

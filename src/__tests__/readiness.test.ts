@@ -62,9 +62,6 @@ describe("security checks", () => {
   it("warns when sign-ups are open", () => {
     expect(byId(r.securityChecks({ REGISTRATION_OPEN: "true" } as never), "registration").status).toBe("warn");
     expect(byId(r.securityChecks({} as never), "registration").status).toBe("ok");
-    expect(r.securityChecks({} as never).some((c) => c.id === "plex-server")).toBe(false);
-    expect(byId(r.securityChecks({ AUTH_PLEX_ENABLED: "true" } as never), "plex-server").status).toBe("warn");
-    expect(byId(r.securityChecks({ AUTH_PLEX_ENABLED: "true", PLEX_SERVER_ID: "abc" } as never), "plex-server").status).toBe("ok");
   });
 
   it("reads the policy our own server sends", async () => {
