@@ -8,7 +8,8 @@
  */
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/db";
-import { isPlexEnabled } from "@/lib/auth/plex";
+import { isPlexEnabled, plexNeedsServerId } from "@/lib/auth/plex";
+import { isJellyfinEnabled } from "@/lib/auth/jellyfin";
 import { getSetupStatus, type SetupStatus } from "@/lib/settings";
 
 export interface SetupInfo {
@@ -19,6 +20,8 @@ export interface SetupInfo {
   webhookSecretSet: boolean;
   registrationOpen: boolean;
   plexEnabled: boolean;
+  /** AUTH_PLEX_ENABLED is on but PLEX_SERVER_ID is missing, so Plex is off. */
+  plexNeedsServerId: boolean;
   jellyfinEnabled: boolean;
 }
 
@@ -32,6 +35,7 @@ export async function getSetupInfo(): Promise<SetupInfo> {
     webhookSecretSet: !!e.LEXARR_WEBHOOK_SECRET,
     registrationOpen: e.REGISTRATION_OPEN === "true",
     plexEnabled: isPlexEnabled(),
-    jellyfinEnabled: e.AUTH_JELLYFIN_ENABLED !== "false",
+    plexNeedsServerId: plexNeedsServerId(),
+    jellyfinEnabled: isJellyfinEnabled(),
   };
 }

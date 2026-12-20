@@ -81,11 +81,15 @@ function SignIn({ info }: { info: SetupInfo | undefined }) {
         </li>
         <li>
           <span className="font-medium">Jellyfin sign-in: {on(info?.jellyfinEnabled)}.</span>{" "}
-          <span className="text-[var(--muted)]">Needs JELLYFIN_URL. Hide it with AUTH_JELLYFIN_ENABLED=false.</span>
+          <span className="text-[var(--muted)]">Needs JELLYFIN_URL. Turn it off with AUTH_JELLYFIN_ENABLED=false.</span>
         </li>
         <li>
           <span className="font-medium">Plex sign-in: {on(info?.plexEnabled)}.</span>{" "}
-          <span className="text-[var(--muted)]">Turn it on with AUTH_PLEX_ENABLED=true.</span>
+          <span className="text-[var(--muted)]">
+            {info?.plexNeedsServerId
+              ? "Set PLEX_SERVER_ID to your server's machineIdentifier (from http://<plex-host>:32400/identity) to turn it on."
+              : "Turn it on with AUTH_PLEX_ENABLED=true and PLEX_SERVER_ID; only people your Plex server is shared with can sign in."}
+          </span>
         </li>
       </ul>
       <p className="text-xs text-[var(--muted)]">

@@ -276,7 +276,10 @@ Copy `.env.example` to `.env` and fill in your values:
 | `LIDARR_API_KEY` | Yes | Find in Lidarr > Settings > General > API Key |
 | `TMDB_API_KEY` | Yes | Free key from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) |
 | `JELLYFIN_URL` | No | Enables Jellyfin login (e.g. `http://192.168.1.100:8096`) |
-| `PLEX_CLIENT_ID` | No | Defaults to `lexarr`. Enables Plex SSO |
+| `AUTH_PLEX_ENABLED` | No | `true` turns on Plex sign-in (also needs `PLEX_SERVER_ID`) |
+| `PLEX_SERVER_ID` | With Plex | Machine identifier of your Plex server, from `http://<plex-host>:32400/identity` (`machineIdentifier`). Only people who own or were shared this server can sign in with Plex. Comma-separate several servers |
+| `PLEX_CLIENT_ID` | No | Defaults to `lexarr`. The client name Lexarr shows to plex.tv |
+| `AUTH_JELLYFIN_ENABLED` | No | Jellyfin sign-in is on by default; `false` turns it off |
 | `PROWLARR_API_KEY` | No | For future Prowlarr integration |
 | `LAZYLIBRARIAN_API_KEY` | No | For book request routing |
 | `LEXARR_UPDATE_CHECK` | No | Set to `false` to force the admin "update available" check off, overriding the Settings switch (see [Staying up to date](#staying-up-to-date)) |

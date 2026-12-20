@@ -5,15 +5,35 @@ const clientId = () => env().PLEX_CLIENT_ID || "lexarr";
 const PRODUCT = "Lexarr";
 
 /**
- * Whether Plex sign-in is turned on. The login page only shows the Plex
- * button when this is true (see /api/config), but until now nothing
- * server-side enforced it — the pin endpoints and the NextAuth "plex"
- * provider worked on every install regardless of the flag. Call this at
- * the top of each of those so Plex is fully inert, not just hidden,
- * when the operator hasn't opted in.
+ * The Plex Media Server(s) whose users may sign in: PLEX_SERVER_ID, the
+ * server's machine identifier (open http://<plex-host>:32400/identity and
+ * copy `machineIdentifier`). Comma-separated for more than one server.
+ */
+export function plexServerIds(): string[] {
+  return (env().PLEX_SERVER_ID ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** AUTH_PLEX_ENABLED is on but PLEX_SERVER_ID is missing, so Plex stays off. */
+export function plexNeedsServerId(): boolean {
+  return env().AUTH_PLEX_ENABLED === "true" && plexServerIds().length === 0;
+}
+
+/**
+ * Whether Plex sign-in is turned on: AUTH_PLEX_ENABLED=true and a
+ * PLEX_SERVER_ID to check members against. The login page only shows the
+ * Plex button when this is true (see /api/config), and the pin endpoints
+ * and the NextAuth "plex" provider call it too, so Plex is fully inert,
+ * not just hidden, when the operator hasn't opted in.
+ *
+ * PLEX_SERVER_ID is required because a plex.tv token only proves that
+ * someone has *a* Plex account -- anyone in the world can make one. Without
+ * a server to check against, every Plex user could create a Lexarr account.
  */
 export function isPlexEnabled(): boolean {
-  return env().AUTH_PLEX_ENABLED === "true";
+  return env().AUTH_PLEX_ENABLED === "true" && plexServerIds().length > 0;
 }
 
 export function getPlexAuthUrl(forwardUrl: string) {
@@ -67,4 +87,36 @@ export async function getPlexUser(authToken: string) {
     email: user.email,
     avatar: user.thumb,
   };
+}
+
+/**
+ * Does this Plex account own, or have been shared, one of the servers in
+ * PLEX_SERVER_ID? plex.tv lists every server an account can reach (its
+ * own and the ones friends shared with it) under /api/v2/resources, each
+ * with the server's machine identifier as `clientIdentifier`.
+ *
+ * Throws when plex.tv can't be asked, so a Plex outage refuses the
+ * sign-in rather than letting it through.
+ */
+export async function hasPlexServerAccess(authToken: string): Promise<boolean> {
+  const allowed = plexServerIds();
+  if (allowed.length === 0) return false;
+  const res = await fetch(`${PLEX_API}/api/v2/resources?includeHttps=1`, {
+    headers: {
+      Accept: "application/json",
+      "X-Plex-Token": authToken,
+      "X-Plex-Client-Identifier": clientId(),
+      "X-Plex-Product": PRODUCT,
+    },
+  });
+  if (!res.ok) throw new Error(`Failed to list Plex servers (${res.status})`);
+  const resources: unknown = await res.json();
+  if (!Array.isArray(resources)) throw new Error("Unexpected Plex resources response");
+  return resources.some(
+    (r) =>
+      typeof r === "object" &&
+      r !== null &&
+      typeof (r as { clientIdentifier?: unknown }).clientIdentifier === "string" &&
+      allowed.includes((r as { clientIdentifier: string }).clientIdentifier),
+  );
 }

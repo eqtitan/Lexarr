@@ -119,6 +119,17 @@ goes first.
 Additive migrations only so far. Specific notes will be appended here
 when a release needs extra attention.
 
+### Next release (after 0.34.0): Plex sign-in needs `PLEX_SERVER_ID`
+
+- If you use Plex sign-in (`AUTH_PLEX_ENABLED=true`), add
+  `PLEX_SERVER_ID` before upgrading: open
+  `http://<plex-host>:32400/identity` and copy `machineIdentifier`.
+  Without it, Plex sign-in turns off after the upgrade. With it, only
+  accounts that own or were shared that server can sign in. No schema
+  change.
+- `AUTH_JELLYFIN_ENABLED=false` now blocks Jellyfin sign-in entirely,
+  not just the button.
+
 ### 0.8.0 → 0.9.0 (2026-04-17)
 
 - Added circuit breakers and Observability features. No schema change.

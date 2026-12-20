@@ -24,6 +24,7 @@ describe("setup guide state", () => {
     delete process.env.LEXARR_WEBHOOK_SECRET;
     delete process.env.REGISTRATION_OPEN;
     delete process.env.AUTH_PLEX_ENABLED;
+    delete process.env.PLEX_SERVER_ID;
     delete process.env.AUTH_JELLYFIN_ENABLED;
   });
   afterEach(() => {
@@ -58,6 +59,8 @@ describe("setup guide state", () => {
     process.env.REGISTRATION_OPEN = "true";
     process.env.AUTH_PLEX_ENABLED = "true";
     process.env.AUTH_JELLYFIN_ENABLED = "false";
-    expect(await getSetupInfo()).toMatchObject({ registrationOpen: true, plexEnabled: true, jellyfinEnabled: false });
+    expect(await getSetupInfo()).toMatchObject({ registrationOpen: true, plexEnabled: false, plexNeedsServerId: true, jellyfinEnabled: false });
+    process.env.PLEX_SERVER_ID = "my-server";
+    expect(await getSetupInfo()).toMatchObject({ plexEnabled: true, plexNeedsServerId: false });
   });
 });

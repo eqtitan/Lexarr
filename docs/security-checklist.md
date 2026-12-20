@@ -75,9 +75,11 @@ dashboard), you'll need to add explicit CORS headers — don't just enable
       the admin UI.
 - [ ] Registration is gated — once an admin exists, new signups are
       blocked unless `REGISTRATION_OPEN=true` is set.
-- [ ] The Plex SSO and Jellyfin auth providers are opt-in (env-gated).
-      If you're not using them, don't set the related env vars —
-      disabling them reduces attack surface.
+- [ ] Plex sign-in is off unless `AUTH_PLEX_ENABLED=true` and
+      `PLEX_SERVER_ID` are set, and then only admits accounts that own
+      or were shared that Plex server. Jellyfin sign-in is on by default
+      for anyone with an account on your Jellyfin server; set
+      `AUTH_JELLYFIN_ENABLED=false` if you don't use it.
 - [ ] Rate limits applied on auth (5/min), search (30/min), request
       (10/min). Tuneable in `src/lib/rate-limit.ts`.
 
