@@ -3,8 +3,9 @@ import { log } from "@/lib/log";
 import { env } from "@/lib/env";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
-import { authenticateJellyfin } from "@/lib/auth/jellyfin";
-import { getPlexUser, isPlexEnabled } from "@/lib/auth/plex";
+import { authenticateJellyfin, isJellyfinEnabled } from "@/lib/auth/jellyfin";
+import { authorizePlex } from "@/lib/auth/plex-signin";
+import { upsertSsoUser } from "@/lib/auth/sso-user";
 import bcrypt from "bcryptjs";
 import { clearFailures, isLockedOut, recordFailure } from "@/lib/login-lockout";
 
@@ -27,34 +28,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         plexToken: { label: "Plex Token", type: "text" },
       },
       async authorize(credentials) {
-        if (!isPlexEnabled() || !credentials?.plexToken) return null;
+        if (!credentials?.plexToken) return null;
         try {
-          const plexUser = await getPlexUser(credentials.plexToken as string);
-          // First real user becomes admin. count() + upsert() run inside one
-          // transaction so two concurrent first-logins can't both observe
-          // count === 0 and both get granted admin — see request.ts's
-          // $transaction comment for why this is serializable on SQLite.
-          const user = await prisma.$transaction(async (tx) => {
-            const userCount = await tx.user.count({
-              where: { id: { not: "system" } },
-            });
-            return tx.user.upsert({
-              where: { plexId: plexUser.plexId },
-              update: {
-                name: plexUser.name,
-                email: plexUser.email,
-                avatar: plexUser.avatar,
-              },
-              create: {
-                plexId: plexUser.plexId,
-                name: plexUser.name,
-                email: plexUser.email,
-                avatar: plexUser.avatar,
-                role: userCount === 0 ? "admin" : "user",
-                autoApprove: userCount === 0,
-              },
-            });
-          });
+          // Server-membership rules and first-admin setup: plex-signin.ts.
+          const user = await authorizePlex(credentials.plexToken as string);
+          if (!user) return null;
           return {
             id: user.id,
             name: user.name,
@@ -119,6 +97,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Jellyfin Password", type: "password" },
       },
       async authorize(credentials) {
+        if (!isJellyfinEnabled()) return null;
         if (!credentials?.username || !credentials?.password) return null;
         // Same per-account lockout as Lexarr accounts, kept separately (a
         // "jf:" prefix) so it also protects Jellyfin passwords from being
@@ -138,23 +117,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
         await clearFailures(lockName);
 
-        // See the Plex provider above — count() + upsert() must be atomic.
-        const user = await prisma.$transaction(async (tx) => {
-          const userCount = await tx.user.count({
-            where: { id: { not: "system" } },
+        if (!jfUser.jellyfinId || !jfUser.name) {
+          log.warn("auth: Jellyfin answered without a user id or name", { provider: "jellyfin" });
+          return null;
+        }
+        let user;
+        try {
+          user = await upsertSsoUser("jellyfin", {
+            externalId: jfUser.jellyfinId,
+            name: jfUser.name,
+            avatar: jfUser.avatar,
           });
-          return tx.user.upsert({
-            where: { jellyfinId: jfUser.jellyfinId },
-            update: { name: jfUser.name, avatar: jfUser.avatar },
-            create: {
-              jellyfinId: jfUser.jellyfinId,
-              name: jfUser.name,
-              avatar: jfUser.avatar,
-              role: userCount === 0 ? "admin" : "user",
-              autoApprove: userCount === 0,
-            },
-          });
-        });
+        } catch (err) {
+          log.warn("auth: Jellyfin sign-in failed", { err });
+          return null;
+        }
         return {
           id: user.id,
           name: user.name,

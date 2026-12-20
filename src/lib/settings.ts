@@ -150,6 +150,34 @@ export async function setHealthAlertState(state: Record<string, unknown>): Promi
   await writeRaw("healthAlerts.state", state);
 }
 
+/**
+ * The Plex Media Server(s) whose users may sign in with Plex, saved when
+ * an admin connects their Plex account (setup guide, Admin → Settings, or
+ * the first admin's own Plex sign-in). See src/lib/auth/plex.ts.
+ */
+export interface PlexServer {
+  /** The server's machine identifier (plex.tv calls it clientIdentifier). */
+  id: string;
+  name: string;
+}
+
+export async function getPlexServers(): Promise<PlexServer[]> {
+  const raw = await readRaw("auth.plexServers");
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r) =>
+    r && typeof r === "object" && typeof (r as PlexServer).id === "string" && (r as PlexServer).id
+      ? [{ id: (r as PlexServer).id, name: typeof (r as PlexServer).name === "string" ? (r as PlexServer).name : (r as PlexServer).id }]
+      : [],
+  );
+}
+
+export async function setPlexServers(servers: PlexServer[]): Promise<void> {
+  await writeRaw(
+    "auth.plexServers",
+    servers.filter((s) => s.id).map((s) => ({ id: s.id, name: s.name || s.id })),
+  );
+}
+
 // ── Test-only helpers ────────────────────────────────────────────────
 
 export const __testing = {

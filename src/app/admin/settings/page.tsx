@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MusicRegionsSection from "@/components/admin/settings/MusicRegionsSection";
 import UpdateNoticeSection from "@/components/admin/settings/UpdateNoticeSection";
+import PlexServerSection from "@/components/admin/settings/PlexServerSection";
 import NotificationChannelsSection from "@/components/admin/settings/NotificationChannelsSection";
 
 export default function SettingsPage() {
@@ -61,6 +62,7 @@ export default function SettingsPage() {
         </Link>
       </section>
 
+      <PlexServerSection />
       <UpdateNoticeSection />
       <MusicRegionsSection />
       <NotificationChannelsSection onError={setActionError} />

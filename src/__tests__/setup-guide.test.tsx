@@ -16,6 +16,9 @@ vi.mock("@/components/admin/settings/NotificationChannelsSection", () => ({
 vi.mock("@/components/admin/settings/UpdateNoticeSection", () => ({
   default: () => <div>update notices section</div>,
 }));
+vi.mock("@/components/admin/settings/PlexServerSection", () => ({
+  default: () => <div>plex server section</div>,
+}));
 vi.mock("@/lib/use-api", () => ({
   apiSend: (...args: unknown[]) => apiSend(...args),
   failure: (action: string, err: unknown) => `${action} failed — ${err instanceof Error ? err.message : "unknown error"}`,
@@ -109,12 +112,14 @@ describe("SetupGuide", () => {
   });
 
   it("sign-in step reflects the server's settings", () => {
-    setupInfo = { registrationOpen: true, plexEnabled: true, jellyfinEnabled: false };
+    setupInfo = { registrationOpen: true, plexEnabled: true, jellyfinEnabled: true, jellyfinServer: "http://jf.local:8096" };
     render(<SetupGuide />);
     next();
     next();
     expect(screen.getByText(/Open sign-up: on/)).toBeTruthy();
-    expect(screen.getByText(/Plex sign-in: on/)).toBeTruthy();
-    expect(screen.getByText(/Jellyfin sign-in: off/)).toBeTruthy();
+    expect(screen.getByText(/Jellyfin sign-in: on/)).toBeTruthy();
+    expect(screen.getByText(/http:\/\/jf\.local:8096/)).toBeTruthy();
+    // Plex is connected right in the guide, no .env edit.
+    expect(screen.getByText("plex server section")).toBeTruthy();
   });
 });

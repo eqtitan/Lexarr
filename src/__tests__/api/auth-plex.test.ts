@@ -19,8 +19,13 @@ import type { NextRequest } from "next/server";
 vi.mock("@/lib/auth/plex", () => ({
   createPlexPin: vi.fn(),
   checkPlexPin: vi.fn(),
-  isPlexEnabled: vi.fn().mockReturnValue(true),
+  isPlexEnabled: vi.fn().mockResolvedValue(true),
 }));
+
+// Signed-in admins may run the pin flow to connect a Plex server while
+// Plex sign-in is off; everyone else is anonymous here.
+const session: { user?: { role: string } } | null = null;
+vi.mock("@/lib/auth/config", () => ({ auth: vi.fn(async () => session) }));
 
 vi.mock("@/lib/rate-limit", () => ({
   checkRateLimit: vi.fn().mockResolvedValue({ allowed: true, remaining: 59, resetAt: Date.now() }),
@@ -54,7 +59,7 @@ describe("POST /api/auth/plex", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const { isPlexEnabled } = await import("@/lib/auth/plex");
-    vi.mocked(isPlexEnabled).mockReturnValue(true);
+    vi.mocked(isPlexEnabled).mockResolvedValue(true);
   });
   afterEach(() => {
     process.env.NEXTAUTH_URL = originalNextAuthUrl;
@@ -75,12 +80,34 @@ describe("POST /api/auth/plex", () => {
 
   it("returns 404 and never calls Plex when AUTH_PLEX_ENABLED is off", async () => {
     const { createPlexPin, isPlexEnabled } = await import("@/lib/auth/plex");
-    vi.mocked(isPlexEnabled).mockReturnValue(false);
+    vi.mocked(isPlexEnabled).mockResolvedValue(false);
 
     const { POST } = await import("@/app/api/auth/plex/route");
     const res = await POST(makePostReq());
     expect(res.status).toBe(404);
     expect(createPlexPin).not.toHaveBeenCalled();
+  });
+
+  it("lets a signed-in admin start a pin while Plex sign-in is off (to connect a server)", async () => {
+    const { createPlexPin, isPlexEnabled } = await import("@/lib/auth/plex");
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(isPlexEnabled).mockResolvedValue(false);
+    vi.mocked(auth).mockResolvedValueOnce({ user: { role: "admin" } } as never);
+    vi.mocked(createPlexPin).mockResolvedValue({ id: 5, code: "WXYZ" } as never);
+
+    const { POST } = await import("@/app/api/auth/plex/route");
+    const res = await POST(makePostReq());
+    expect(res.status).toBe(200);
+  });
+
+  it("still refuses a non-admin while Plex sign-in is off", async () => {
+    const { isPlexEnabled } = await import("@/lib/auth/plex");
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(isPlexEnabled).mockResolvedValue(false);
+    vi.mocked(auth).mockResolvedValueOnce({ user: { role: "user" } } as never);
+
+    const { POST } = await import("@/app/api/auth/plex/route");
+    expect((await POST(makePostReq())).status).toBe(404);
   });
 
   it("sets an httpOnly session cookie scoped to this endpoint", async () => {
@@ -159,12 +186,12 @@ describe("GET /api/auth/plex", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const { isPlexEnabled } = await import("@/lib/auth/plex");
-    vi.mocked(isPlexEnabled).mockReturnValue(true);
+    vi.mocked(isPlexEnabled).mockResolvedValue(true);
   });
 
   it("returns 404 when AUTH_PLEX_ENABLED is off, without checking rate limits or the cookie", async () => {
     const { isPlexEnabled } = await import("@/lib/auth/plex");
-    vi.mocked(isPlexEnabled).mockReturnValue(false);
+    vi.mocked(isPlexEnabled).mockResolvedValue(false);
     const { checkRateLimit } = await import("@/lib/rate-limit");
 
     const { GET } = await import("@/app/api/auth/plex/route");

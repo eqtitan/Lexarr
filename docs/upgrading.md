@@ -119,6 +119,17 @@ goes first.
 Additive migrations only so far. Specific notes will be appended here
 when a release needs extra attention.
 
+### Next release (after 0.34.0): Plex sign-in is limited to your server
+
+- Plex sign-in now only admits accounts that own or were shared your
+  Plex server. If you use it (`AUTH_PLEX_ENABLED=true`), connect your
+  server once after upgrading: Admin → Settings → Plex sign-in →
+  Connect Plex server, or just sign in with Plex as the admin. Until
+  then, other Plex users are refused. No `.env` change and no schema
+  change.
+- `AUTH_JELLYFIN_ENABLED=false` now blocks Jellyfin sign-in entirely,
+  not just the button.
+
 ### 0.8.0 → 0.9.0 (2026-04-17)
 
 - Added circuit breakers and Observability features. No schema change.

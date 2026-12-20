@@ -6,7 +6,7 @@
 import { useTestDb, testPrisma } from "../helpers/test-db";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getSetupInfo } from "@/lib/setup";
-import { getSetupStatus, setSetupStatus } from "@/lib/settings";
+import { getSetupStatus, setPlexServers, setSetupStatus } from "@/lib/settings";
 
 useTestDb();
 
@@ -24,6 +24,8 @@ describe("setup guide state", () => {
     delete process.env.LEXARR_WEBHOOK_SECRET;
     delete process.env.REGISTRATION_OPEN;
     delete process.env.AUTH_PLEX_ENABLED;
+    delete process.env.PLEX_SERVER_ID;
+    delete process.env.JELLYFIN_URL;
     delete process.env.AUTH_JELLYFIN_ENABLED;
   });
   afterEach(() => {
@@ -53,11 +55,29 @@ describe("setup guide state", () => {
     expect(JSON.stringify(info)).not.toContain("s3cret-value");
   });
 
-  it("reports the sign-in options from the environment", async () => {
-    expect(await getSetupInfo()).toMatchObject({ registrationOpen: false, plexEnabled: false, jellyfinEnabled: true });
+  it("reports the sign-in options", async () => {
+    const prisma = await testPrisma();
+    await prisma.user.create({ data: { name: "admin", role: "admin" } });
+    expect(await getSetupInfo()).toMatchObject({
+      registrationOpen: false,
+      plexEnabled: false,
+      plexMode: "off",
+      plexServers: [],
+      plexLockedByEnv: false,
+      jellyfinEnabled: true,
+    });
     process.env.REGISTRATION_OPEN = "true";
-    process.env.AUTH_PLEX_ENABLED = "true";
     process.env.AUTH_JELLYFIN_ENABLED = "false";
-    expect(await getSetupInfo()).toMatchObject({ registrationOpen: true, plexEnabled: true, jellyfinEnabled: false });
+    process.env.JELLYFIN_URL = "http://jf.local:8096";
+    await setPlexServers([{ id: "srv", name: "Home" }]);
+    expect(await getSetupInfo()).toMatchObject({
+      registrationOpen: true,
+      plexEnabled: true,
+      plexMode: "on",
+      plexServers: [{ id: "srv", name: "Home" }],
+      jellyfinEnabled: false,
+      jellyfinServer: "http://jf.local:8096",
+    });
   });
+
 });

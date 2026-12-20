@@ -4,6 +4,17 @@ import { log } from "@/lib/log";
 import { env } from "@/lib/env";
 import { randomBytes } from "node:crypto";
 import { createPlexPin, checkPlexPin, isPlexEnabled } from "@/lib/auth/plex";
+import { auth } from "@/lib/auth/config";
+
+/**
+ * The pin flow runs when Plex sign-in is on, and for a signed-in admin
+ * connecting a Plex server (setup guide / Admin → Settings) while it's off.
+ */
+async function pinFlowAllowed(): Promise<boolean> {
+  if (await isPlexEnabled()) return true;
+  const session = await auth();
+  return session?.user?.role === "admin";
+}
 import { plexPinSessionCache } from "@/lib/cache";
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rate-limit";
 
@@ -21,7 +32,7 @@ const PIN_SESSION_TTL_MS = 10 * 60 * 1000; // matches Plex's own pin expiry
  * The pin id is never returned to the client — see GET below for why.
  */
 export async function POST(req: NextRequest) {
-  if (!isPlexEnabled()) {
+  if (!(await pinFlowAllowed())) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
@@ -93,7 +104,7 @@ export async function POST(req: NextRequest) {
  * unguessable, httpOnly session token closes that off.
  */
 export async function GET(req: NextRequest) {
-  if (!isPlexEnabled()) {
+  if (!(await pinFlowAllowed())) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

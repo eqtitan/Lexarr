@@ -1,4 +1,15 @@
 import { serviceUrls } from "@/lib/arr/urls";
+import { env } from "@/lib/env";
+
+/**
+ * Whether Jellyfin sign-in is on (default on; AUTH_JELLYFIN_ENABLED=false
+ * turns it off). Checked by the NextAuth "jellyfin" provider as well as
+ * the login page, so turning it off can't be bypassed by calling the
+ * sign-in endpoint directly.
+ */
+export function isJellyfinEnabled(): boolean {
+  return env().AUTH_JELLYFIN_ENABLED !== "false";
+}
 // JELLYFIN_URL, else ARR_HOST:8096 -- the same address the Jellyfin client uses.
 const jellyfinUrl = () => serviceUrls.jellyfin();
 

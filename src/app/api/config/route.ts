@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/db";
 import { isPlexEnabled } from "@/lib/auth/plex";
+import { isJellyfinEnabled } from "@/lib/auth/jellyfin";
 
 /**
  * Can someone create an account right now? Mirrors registerUser(): the
@@ -26,8 +27,8 @@ export async function GET() {
   return NextResponse.json({
     jellyfinUrl: env().JELLYFIN_URL || null,
     // Feature flags — control optional login methods without a rebuild
-    plexEnabled: isPlexEnabled(),
-    jellyfinEnabled: env().AUTH_JELLYFIN_ENABLED !== "false", // default on
+    plexEnabled: await isPlexEnabled(),
+    jellyfinEnabled: isJellyfinEnabled(), // default on
     // The login page hides its Register tab when sign-ups are closed.
     registrationOpen: await registrationOpen(),
     // (M2-02) Base URL the Diagnose modal uses for Unraid container deep links.
