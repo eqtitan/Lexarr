@@ -18,7 +18,9 @@ RUN npx prisma generate
 FROM base AS migrator
 WORKDIR /migrate
 COPY package.json ./app-package.json
-RUN echo '{"private":true}' > package.json \
+# The app's "overrides" (security fixes for Prisma's own dependencies)
+# apply here too.
+RUN node -e "const a=require('./app-package.json');require('fs').writeFileSync('package.json',JSON.stringify({private:true,overrides:a.overrides}))" \
   && npm install --omit=dev --no-audit --no-fund \
      "prisma@$(node -p "require('./app-package.json').devDependencies.prisma")"
 

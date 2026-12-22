@@ -57,6 +57,10 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0",
+    "cross-spawn": "^7.1.2",
+    "semver": "^7.8.6"
   }
 }
