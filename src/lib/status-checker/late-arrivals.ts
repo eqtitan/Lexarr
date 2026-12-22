@@ -3,7 +3,7 @@ import { log } from "@/lib/log";
 import { updateRequestIfStatus } from "@/lib/request-transition";
 import { getMediaState } from "@/lib/arr/media-state";
 import type { Prisma } from "@prisma/client";
-import { SENT_TO_ARR, LEGACY_NO_SOURCES, bookStallReason, markAvailable, unreleasedMessage } from "./shared";
+import { SENT_TO_ARR, inUsedApps, LEGACY_NO_SOURCES, bookStallReason, markAvailable, unreleasedMessage } from "./shared";
 
 // ── Late-arrival sweep ──────────────────────────────────────────────────
 // Lexarr gives up on a request (stalled at 12h, failed at ~60h) long before
@@ -37,6 +37,7 @@ export async function sweepLateArrivals(now: Date): Promise<number> {
     where: {
       status: { in: ["failed", "stalled"] },
       ...SENT_TO_ARR,
+      ...inUsedApps(),
       updatedAt: { gt: new Date(now.getTime() - LATE_ARRIVAL_WINDOW_MS) },
     },
   });

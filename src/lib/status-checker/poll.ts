@@ -4,7 +4,7 @@ import { updateRequestIfStatus } from "@/lib/request-transition";
 import { getMediaState } from "@/lib/arr/media-state";
 import { isUnreleased } from "@/lib/pipeline-rules";
 import { userFacingError } from "@/lib/user-facing-error";
-import { SENT_TO_ARR, markAvailable, unreleasedMessage } from "./shared";
+import { SENT_TO_ARR, inUsedApps, markAvailable, unreleasedMessage } from "./shared";
 
 /**
  * Step 1 of a cycle: look at every approved or downloading request that
@@ -17,6 +17,7 @@ export async function pollActiveRequests(now: Date): Promise<number> {
     where: {
       status: { in: ["approved", "downloading"] },
       ...SENT_TO_ARR,
+      ...inUsedApps(),
     },
   });
 
