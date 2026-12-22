@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The Music / Books lists' "Updated …" label and the admin "Refresh now"
  * button.

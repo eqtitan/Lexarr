@@ -14,7 +14,7 @@
  *
  * Late arrivals: failed and stalled can also move to available when the
  * *arr imports the title after Lexarr gave up, or (books) back to
- * downloading when LazyLibrarian starts a new download (status-checker.ts's
+ * downloading when LazyLibrarian starts a new download (the status checker's
  * late-arrival sweep).
  *
  * Terminal: available, denied, cancelled.

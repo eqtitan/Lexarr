@@ -26,7 +26,7 @@ export interface PipelineRequestDTO {
   retryCount?: number;
   autoRetryCount?: number;
   lastError?: string | null;
-  /** Set when status-checker.ts's per-request check has been throwing since this time; null once a check succeeds. */
+  /** Set when the status checker's per-request check has been throwing since this time; null once a check succeeds. */
   checkFailingSince?: string | null;
   adminNote?: string | null;
   /** Merged from live *arr queue */

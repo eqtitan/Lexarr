@@ -3,7 +3,10 @@ import path from "path";
 
 export default defineConfig({
   test: {
-    environment: "jsdom",
+    // Node by default: almost every test is a route, service or DB test.
+    // Building a jsdom window for each of them was two thirds of the run.
+    // Component tests (*.test.tsx) start with `// @vitest-environment jsdom`.
+    environment: "node",
     globals: true,
     setupFiles: ["./src/__tests__/setup.ts"],
     // Migrates one template DB per run for real-DB tests (helpers/test-db.ts).
