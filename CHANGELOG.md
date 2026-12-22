@@ -10,6 +10,13 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Added
+- **Radarr, Sonarr and Lidarr are each optional.** Lexarr starts with any one of `RADARR_API_KEY`, `SONARR_API_KEY` or `LIDARR_API_KEY` (the Quick Start always said one was enough, but all three were required). A media type whose app isn't set up isn't offered: its search chip, search results and home-page section are hidden, a request for it is refused with a clear message, and the app is left off the dashboard, readiness and health checks instead of showing as down. The setup page asks for "at least one of these".
+- **Each app can have its own address:** `RADARR_URL`, `SONARR_URL`, `LIDARR_URL`, `PROWLARR_URL` and `LAZYLIBRARIAN_URL`, for an app on another machine or port, a Docker container name (`http://radarr:7878`) or a path behind a reverse proxy (`https://media.lan/sonarr`). Unset, an app is still reached at `ARR_HOST` on its standard port.
+
+### Changed
+- Nothing to do when upgrading: an install that sets all three keys and only `ARR_HOST` works exactly as before. (A trailing slash on `ARR_HOST` no longer breaks the Radarr, Sonarr, Lidarr, Prowlarr and LazyLibrarian addresses.)
+
 ## [0.34.0] — 2026-12-14
 
 ### Fixed

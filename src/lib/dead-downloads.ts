@@ -39,6 +39,7 @@ import * as radarr from "./arr/radarr";
 import * as sonarr from "./arr/sonarr";
 import * as lidarr from "./arr/lidarr";
 import { ArrApiError } from "./arr/_fetch";
+import { arrConfigured } from "./arr/configured";
 import type { ArrQueueRecord } from "@/types/external-apis";
 
 export type CleanupMode = "off" | "dead-only" | "all-warnings";
@@ -183,6 +184,7 @@ export function decide(downloads: Download[], mode: CleanupMode, grace: number, 
 }
 
 const SERVICES: { source: QueueSource; name: string; full: () => Promise<ArrQueueRecord[]>; del: (id: number, blocklist?: boolean) => Promise<unknown> }[] = [
+  // Filtered by arrConfigured() where used: an app with no API key is skipped.
   { source: "radarr", name: "Radarr", full: () => radarr.getFullQueue(), del: (id, b) => radarr.deleteQueueItem(id, b) },
   { source: "sonarr", name: "Sonarr", full: () => sonarr.getFullQueue(), del: (id, b) => sonarr.deleteQueueItem(id, b) },
   { source: "lidarr", name: "Lidarr", full: () => lidarr.getFullQueue(), del: (id, b) => lidarr.deleteQueueItem(id, b) },
@@ -239,7 +241,7 @@ export async function cleanDeadDownloads(now = Date.now()): Promise<number> {
   const downloads: Download[] = [];
   const byService = new Map<QueueSource, (typeof SERVICES)[number]>();
   await Promise.all(
-    SERVICES.map(async (svc) => {
+    SERVICES.filter((svc) => arrConfigured(svc.source)).map(async (svc) => {
       byService.set(svc.source, svc);
       try {
         downloads.push(...groupDownloads(svc.source, await svc.full()));

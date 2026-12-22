@@ -4,6 +4,8 @@ import { useState } from "react";
 
 interface Props {
   required: string[];
+  /** Fill at least one of these (Radarr, Sonarr, Lidarr keys). */
+  oneOf?: string[];
   /** Variables the server found missing or malformed, by name. */
   problems: Record<string, "missing" | "invalid">;
 }
@@ -30,14 +32,17 @@ function fieldError(name: string, value: string): string | null {
   return null;
 }
 
-export default function SetupNeededForm({ required, problems }: Props) {
+export default function SetupNeededForm({ required, oneOf = [], problems }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [webhook, setWebhook] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const filled = required.every((n) => (values[n] ?? "").trim() !== "" && !fieldError(n, values[n] ?? ""));
+  const has = (n: string) => (values[n] ?? "").trim() !== "";
+  const filled =
+    required.every((n) => has(n) && !fieldError(n, values[n] ?? "")) && (oneOf.length === 0 || oneOf.some(has));
 
-  const lines = [...required, "LEXARR_WEBHOOK_SECRET"].map((n) => {
+  // Unfilled "one of" keys are left out: each app is optional.
+  const lines = [...required, ...oneOf.filter(has), "LEXARR_WEBHOOK_SECRET"].map((n) => {
     const v = (n === "LEXARR_WEBHOOK_SECRET" ? webhook : (values[n] ?? "")).trim();
     return `${n}=${v}`;
   });
@@ -55,13 +60,19 @@ export default function SetupNeededForm({ required, problems }: Props) {
 
   return (
     <div className="mt-6 space-y-5">
-      {required.map((name) => {
+      {[...required, ...oneOf].map((name, i) => {
         const err = fieldError(name, values[name] ?? "");
+        const firstOfGroup = oneOf.length > 0 && i === required.length;
         return (
           <div key={name}>
+            {firstOfGroup && (
+              <p className="mb-3 text-sm font-medium">
+                At least one of these. Leave out the apps you don&apos;t use.
+              </p>
+            )}
             <label htmlFor={name} className="flex items-center gap-2 text-sm font-medium">
               <code>{name}</code>
-              {problems[name] && (
+              {problems[name] && !oneOf.includes(name) && (
                 <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-xs text-red-400">
                   {problems[name] === "missing" ? "missing" : "not valid"}
                 </span>

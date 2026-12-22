@@ -11,6 +11,7 @@
  * not need creds); bodies reveal what's failing but not secrets.
  */
 import { prisma } from "@/lib/db";
+import { arrConfigured } from "@/lib/arr/configured";
 import * as radarr from "@/lib/arr/radarr";
 import * as sonarr from "@/lib/arr/sonarr";
 import * as lidarr from "@/lib/arr/lidarr";
@@ -100,11 +101,12 @@ export function getReadiness(): Promise<Readiness> {
   if (cached && now - cached.at < READINESS_CACHE_MS) return cached.result;
 
   const result = (async (): Promise<Readiness> => {
+    // Only the apps this install uses (an API key is set); at least one is.
     const [db, ...arrs] = await Promise.all([
       checkDb(),
-      checkArr("radarr", radarr.health),
-      checkArr("sonarr", sonarr.health),
-      checkArr("lidarr", lidarr.health),
+      ...(arrConfigured("radarr") ? [checkArr("radarr", radarr.health)] : []),
+      ...(arrConfigured("sonarr") ? [checkArr("sonarr", sonarr.health)] : []),
+      ...(arrConfigured("lidarr") ? [checkArr("lidarr", lidarr.health)] : []),
     ]);
     const ok = db.ok && arrs.some((r) => r.ok);
     return {

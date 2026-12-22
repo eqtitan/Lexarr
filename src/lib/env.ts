@@ -14,14 +14,26 @@
  */
 import { z } from "zod";
 
-const envSchema = z.object({
+/** An http(s) address. (z.string().url() also takes "radarr:7878" as a URL
+ *  with scheme "radarr", which is the mistake worth catching here.) */
+const httpUrl = z.string().regex(/^https?:\/\/\S+$/i, "must start with http:// or https://");
+
+const envObject = z.object({
   // Required
   NEXTAUTH_SECRET: z.string().min(1),
   ARR_HOST: z.string().url().or(z.string().startsWith("http")),
-  RADARR_API_KEY: z.string().min(1),
-  SONARR_API_KEY: z.string().min(1),
-  LIDARR_API_KEY: z.string().min(1),
   TMDB_API_KEY: z.string().min(1),
+  // At least one of these three (see the refine below and src/lib/arr/configured.ts).
+  RADARR_API_KEY: z.string().optional(),
+  SONARR_API_KEY: z.string().optional(),
+  LIDARR_API_KEY: z.string().optional(),
+  // Where each app lives when it isn't ARR_HOST at its standard port
+  // (another host or port, a Docker name, or a path behind a proxy).
+  RADARR_URL: httpUrl.optional(),
+  SONARR_URL: httpUrl.optional(),
+  LIDARR_URL: httpUrl.optional(),
+  PROWLARR_URL: httpUrl.optional(),
+  LAZYLIBRARIAN_URL: httpUrl.optional(),
 
   // Optional
   NEXTAUTH_URL: z.string().optional(),
@@ -106,8 +118,18 @@ const envSchema = z.object({
   // dashboard (e.g. http://192.168.1.100). Unset: no deep links.
   UNRAID_BASE_URL: z.string().optional(),
 });
+/** Radarr, Sonarr and Lidarr are each optional, but Lexarr needs one of them. */
+export const ARR_KEYS = ["RADARR_API_KEY", "SONARR_API_KEY", "LIDARR_API_KEY"] as const;
 
-export type Env = z.infer<typeof envSchema>;
+const envSchema = envObject.superRefine((e, ctx) => {
+  if (ARR_KEYS.some((k) => e[k]?.trim())) return;
+  for (const k of ARR_KEYS) {
+    ctx.addIssue({ code: "custom", path: [k], message: "Set at least one of RADARR_API_KEY, SONARR_API_KEY, LIDARR_API_KEY" });
+  }
+});
+
+
+export type Env = z.infer<typeof envObject>;
 
 /**
  * process.env without empty values. .env.example lists every variable as
@@ -120,13 +142,10 @@ function setVars(): Record<string, string> {
   return out;
 }
 
-/** The six variables Lexarr cannot start without. */
+/** The variables Lexarr cannot start without, plus one of ARR_KEYS. */
 export const REQUIRED_ENV = [
   "NEXTAUTH_SECRET",
   "ARR_HOST",
-  "RADARR_API_KEY",
-  "SONARR_API_KEY",
-  "LIDARR_API_KEY",
   "TMDB_API_KEY",
 ] as const;
 
@@ -153,6 +172,13 @@ export function envIssues(): EnvIssue[] {
     if (!name || seen.has(name)) continue;
     seen.add(name);
     out.push({ name, problem: raw[name] === undefined ? "missing" : "invalid" });
+  }
+  // The "one of the three *arr keys" rule only runs once everything else
+  // parses, so add it here too: the setup page should list every gap at once.
+  if (!ARR_KEYS.some((k) => raw[k]?.trim())) {
+    for (const k of ARR_KEYS) {
+      if (!seen.has(k)) out.push({ name: k, problem: "missing" });
+    }
   }
   return out;
 }

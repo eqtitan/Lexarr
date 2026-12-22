@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { availableMediaTypes } from "@/lib/arr/configured";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/db";
 import { isPlexEnabled } from "@/lib/auth/plex";
@@ -27,6 +28,9 @@ export async function GET() {
     jellyfinUrl: env().JELLYFIN_URL || null,
     // Feature flags — control optional login methods without a rebuild
     plexEnabled: isPlexEnabled(),
+    // Media types this install takes requests for (Radarr, Sonarr and
+    // Lidarr are each optional); the search bar hides the others.
+    mediaTypes: availableMediaTypes(),
     jellyfinEnabled: env().AUTH_JELLYFIN_ENABLED !== "false", // default on
     // The login page hides its Register tab when sign-ups are closed.
     registrationOpen: await registrationOpen(),

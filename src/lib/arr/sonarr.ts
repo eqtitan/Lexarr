@@ -2,14 +2,18 @@ import { arrFetch, ArrApiError, type ArrFetchOptions } from "./_fetch";
 import { fetchAllQueuePages } from "./queue-pages";
 import type { ArrQueueRecord } from "@/types/external-apis";
 import { env } from "@/lib/env";
+import { serviceUrls } from "./urls";
+import { arrConfigured, ArrNotConfiguredError } from "./configured";
 import { pickDefaultProfile, SONARR_DEFAULT_PATTERNS } from "./quality-profile";
 import { getTvdbIdForTmdbTv } from "@/lib/search/tmdb";
 
-const base = () => `${env().ARR_HOST}:8989`;
-const apiKey = () => env().SONARR_API_KEY!;
+const base = () => serviceUrls.sonarr();
+const apiKey = () => env().SONARR_API_KEY ?? "";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function api<T = any>(path: string, options: ArrFetchOptions = {}) {
+  // Optional app with no API key: fail fast without a network call.
+  if (!arrConfigured("sonarr")) return Promise.reject(new ArrNotConfiguredError("sonarr"));
   return arrFetch<T>("Sonarr", base(), path, {
     ...options,
     headers: { "X-Api-Key": apiKey(), ...options.headers },

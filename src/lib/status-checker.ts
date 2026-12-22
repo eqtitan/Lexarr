@@ -18,6 +18,7 @@
  *     a different title (deletion + re-add) and marks request failed with
  *     a clear reason instead of silently tracking the wrong item.
  */
+import { availableMediaTypes } from "@/lib/arr/configured";
 import { prisma } from "./db";
 import { log } from "./log";
 import * as lidarr from "./arr/lidarr";
@@ -45,6 +46,12 @@ export const SENT_TO_ARR: Prisma.RequestWhereInput = {
   ],
 };
 import { userFacingError } from "@/lib/user-facing-error";
+
+/** Requests whose *arr app this install still uses (its API key is set):
+ *  polling one whose app was removed would only fail every minute. */
+function inUsedApps(): Prisma.RequestWhereInput {
+  return { mediaType: { in: availableMediaTypes() } };
+}
 
 export interface StatusCheckResult {
   updated: number;
@@ -182,6 +189,7 @@ async function sweepLateArrivals(now: Date): Promise<number> {
     where: {
       status: { in: ["failed", "stalled"] },
       ...SENT_TO_ARR,
+      ...inUsedApps(),
       updatedAt: { gt: new Date(now.getTime() - LATE_ARRIVAL_WINDOW_MS) },
     },
   });
@@ -371,6 +379,7 @@ async function runStatusCheck(): Promise<StatusCheckResult> {
     where: {
       status: { in: ["approved", "downloading"] },
       ...SENT_TO_ARR,
+      ...inUsedApps(),
     },
   });
 
