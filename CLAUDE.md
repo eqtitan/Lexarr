@@ -163,11 +163,12 @@ API routes are thin HTTP handlers. Business logic lives in `src/lib/services/`:
 - `admin.ts` — approveRequest(), denyRequest(), listPendingRequests()
 - Shared helper: `sendToArrAndUpdateStatus()` (used by both request creation and admin approval)
 
-## Environment Variables (required)
-```
-NEXTAUTH_SECRET, ARR_HOST, TMDB_API_KEY, LEXARR_WEBHOOK_SECRET,
-plus at least one of RADARR_API_KEY, SONARR_API_KEY, LIDARR_API_KEY
-```
+## Environment Variables
+Only `NEXTAUTH_SECRET` is required to start (plus `LEXARR_WEBHOOK_SECRET` for
+webhooks). `ARR_HOST`, `TMDB_API_KEY`, the *arr keys and URLs, and
+`JELLYFIN_URL` (`APP_SETTINGS` in `src/lib/env.ts`) can be in `.env` or saved
+in the app (`src/lib/app-settings.ts`, keys encrypted by `src/lib/secret-box.ts`).
+`env()` merges them, `.env` winning; always read them through `env()`.
 Each *arr app is optional; gate any call to one with `arrConfigured()` /
 `mediaTypeAvailable()` from `@/lib/arr/configured`. Addresses come from
 `serviceUrls` (`@/lib/arr/urls`): `RADARR_URL` etc., else `ARR_HOST:<port>`.

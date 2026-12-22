@@ -16,6 +16,9 @@ vi.mock("@/components/admin/settings/NotificationChannelsSection", () => ({
 vi.mock("@/components/admin/settings/UpdateNoticeSection", () => ({
   default: () => <div>update notices section</div>,
 }));
+vi.mock("@/components/admin/settings/AppConnectionsSection", () => ({
+  default: () => <div>app connections section</div>,
+}));
 vi.mock("@/lib/use-api", () => ({
   apiSend: (...args: unknown[]) => apiSend(...args),
   failure: (action: string, err: unknown) => `${action} failed — ${err instanceof Error ? err.message : "unknown error"}`,
