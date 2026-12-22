@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * /setup is for admins: anyone else is sent home and never sees the guide.
  */

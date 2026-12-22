@@ -1,5 +1,5 @@
 /**
- * Late-arrival sweep (status-checker.ts): Radarr/Sonarr/Lidarr keep
+ * Late-arrival sweep (status-checker/): Radarr/Sonarr/Lidarr keep
  * searching after Lexarr fails a request, so a "failed" or "stalled"
  * request whose title later lands on disk must flip to "available".
  * Real migrated SQLite DB (helpers/test-db.ts).

@@ -482,3 +482,18 @@ describe("checkDuplicate", () => {
     expect(await prisma.request.count({ where: { externalId: "438631" } })).toBe(2);
   });
 });
+
+describe("apps this install doesn't use", () => {
+  it("skips requests for an app whose key was removed", async () => {
+    const saved = process.env.RADARR_API_KEY;
+    delete process.env.RADARR_API_KEY;
+    try {
+      const req = await makeRequest({ status: "downloading", arrId: 7 });
+      await checker.checkAndUpdateStatuses();
+      expect(getMovie).not.toHaveBeenCalled();
+      expect((await prisma.request.findUnique({ where: { id: req.id } }))?.status).toBe("downloading");
+    } finally {
+      process.env.RADARR_API_KEY = saved;
+    }
+  });
+});

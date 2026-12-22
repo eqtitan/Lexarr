@@ -101,7 +101,7 @@ export function generateWarnings(input: WarningInput): DashboardWarning[] {
   }
 
   // Warning: approved but not in queue (30min+). Excludes requests
-  // status-checker.ts has already correctly parked back at "approved"
+  // status-checker/ has already correctly parked back at "approved"
   // because the title isn't released yet (its movie-unreleased block
   // writes exactly these two lastError prefixes) -- those aren't stuck,
   // they're just waiting, and flagging them invites a pointless Retry
@@ -148,7 +148,7 @@ export function generateWarnings(input: WarningInput): DashboardWarning[] {
   // 2h+ ago). Named "Stuck download", not "Orphaned download" -- that
   // name collides with orphans.ts's unrelated concept (a disk/queue item
   // with no matching Lexarr request, the opposite direction of mismatch).
-  // Dashboard counterpart of status-checker.ts's Tier B ("no sources
+  // Dashboard counterpart of the status checker's Tier B ("no sources
   // found"), which acts later (12h) on the live *arr state rather than
   // this merged queueItem snapshot.
   const noSourcesFound = PIPELINE_RULES["no-sources-found"];
@@ -192,7 +192,7 @@ export function generateWarnings(input: WarningInput): DashboardWarning[] {
 
   // Warning: stalled requests. Dashboard counterpart of Tier C, which
   // only acts (auto-fails) after its own much longer 48h cutoff --
-  // showing this immediately once status-checker.ts has already moved
+  // showing this immediately once status-checker/ has already moved
   // the request to "stalled" is correct, not a missing threshold.
   const stalledTooLong = PIPELINE_RULES["stalled-too-long"];
   for (const req of input.active) {

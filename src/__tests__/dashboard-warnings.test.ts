@@ -1,7 +1,7 @@
 /**
  * generateWarnings() is a pure function of its input -- no DB, no mocks
  * needed. Covers the "Not in queue" rule's unreleased-title exclusion:
- * status-checker.ts already correctly parks a not-yet-released movie back
+ * The status checker already correctly parks a not-yet-released movie back
  * at "approved" with a specific lastError, and that must not be flagged
  * as a stuck request (it isn't -- it's just waiting).
  */
@@ -72,7 +72,7 @@ describe("generateWarnings -- 'Not in queue' rule", () => {
 });
 
 describe("generateWarnings -- 'Can't verify' rule (checkFailingSince)", () => {
-  // The companion dashboard signal for status-checker.ts's Tier D: a
+  // The companion dashboard signal for the status checker's Tier D: a
   // request whose status-check has been throwing (arrId set, so Tier A
   // doesn't see it) needs to show up here well before Tier D's 2h
   // auto-fail, not just silently reaccumulate the same lastError forever.

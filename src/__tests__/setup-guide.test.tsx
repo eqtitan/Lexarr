@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The setup guide's flow: step navigation, skipping, finishing, and what
  * the webhook step shows.
