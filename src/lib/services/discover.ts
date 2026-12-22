@@ -23,6 +23,7 @@
  * tries again.
  */
 import { env } from "@/lib/env";
+import { arrConfigured } from "@/lib/arr/configured";
 import { log } from "@/lib/log";
 import { discoverCache, mbMatchCache } from "@/lib/cache";
 import { getPersistent, setPersistent } from "@/lib/persistent-cache";
@@ -163,6 +164,7 @@ function calendarResult(a: lidarr.LidarrCalendarAlbum): SearchResult {
 /** Albums and EPs by Lidarr artists from the last 60 days (newest first)
  *  and the next 90 (soonest first), from one Lidarr calendar call. */
 export async function artistCalendar(now = new Date()): Promise<{ recent: SearchResult[]; upcoming: SearchResult[] }> {
+  if (!arrConfigured("lidarr")) return { recent: [], upcoming: [] };
   const albums = await lidarr.getCalendarRange(
     new Date(now.getTime() - RECENT_DAYS * DAY),
     new Date(now.getTime() + UPCOMING_DAYS * DAY),

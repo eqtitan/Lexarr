@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mediaTypeAvailable } from "@/lib/arr/configured";
 import { auth } from "@/lib/auth/config";
 import { log } from "@/lib/log";
 import { discoverRecentMovies, discoverRecentTv } from "@/lib/search/tmdb";
@@ -80,9 +81,10 @@ export async function GET(req: NextRequest) {
   // available, already monitored, or already requested by anyone.
   const notInLibrary = (r: SearchResult) => !statuses[`${r.mediaType}:${r.id}`];
 
+  // An install without Radarr (or Sonarr) doesn't show that half.
   const payload: ReleasesResponse = {
-    movies: pool.movies.filter(notInLibrary).slice(0, DISPLAY_LIMIT),
-    tv: pool.tv.filter(notInLibrary).slice(0, DISPLAY_LIMIT),
+    movies: mediaTypeAvailable("movie") ? pool.movies.filter(notInLibrary).slice(0, DISPLAY_LIMIT) : [],
+    tv: mediaTypeAvailable("tv") ? pool.tv.filter(notInLibrary).slice(0, DISPLAY_LIMIT) : [],
   };
 
   releasesFilteredCache.set(CACHE_KEY, payload);

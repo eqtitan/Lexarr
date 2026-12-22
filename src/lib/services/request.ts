@@ -2,6 +2,7 @@
  * Request service — business logic for media request creation.
  * Extracted from src/app/api/request/route.ts.
  */
+import { mediaTypeAvailable } from "@/lib/arr/configured";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { routeToArr } from "@/lib/arr/router";
@@ -347,6 +348,8 @@ export async function sendToArrAndUpdateStatus(
 
 // ── Main create-request flow ─────────────────────────────────────────
 
+const MEDIA_LABEL: Record<MediaType, string> = { movie: "Movie", tv: "TV", music: "Music", book: "Book" };
+
 export async function createRequest(
   input: CreateRequestInput,
 ): Promise<CreateRequestResult> {
@@ -372,6 +375,12 @@ export async function createRequest(
     posterUrl,
   });
   if (validationError) return validationError;
+
+  // Radarr, Sonarr and Lidarr are each optional; refuse up front rather
+  // than create a request nothing can fulfil.
+  if (!mediaTypeAvailable(mediaType as MediaType)) {
+    return { ok: false, error: `${MEDIA_LABEL[mediaType as MediaType] ?? "These"} requests aren't set up on this Lexarr`, status: 400 };
+  }
 
   if (
     qualityProfileId !== undefined &&

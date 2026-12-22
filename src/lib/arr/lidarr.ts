@@ -2,6 +2,8 @@ import { arrFetch, ArrApiError, type ArrFetchOptions } from "./_fetch";
 import { fetchAllQueuePages } from "./queue-pages";
 import type { ArrQueueRecord } from "@/types/external-apis";
 import { env } from "@/lib/env";
+import { serviceUrls } from "./urls";
+import { arrConfigured, ArrNotConfiguredError } from "./configured";
 import { pickDefaultProfile, LIDARR_DEFAULT_PATTERNS } from "./quality-profile";
 
 /**
@@ -37,11 +39,13 @@ export function pickDefaultMetadataProfile(
   );
 }
 
-const base = () => `${env().ARR_HOST}:8686`;
-const apiKey = () => env().LIDARR_API_KEY!;
+const base = () => serviceUrls.lidarr();
+const apiKey = () => env().LIDARR_API_KEY ?? "";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function api<T = any>(path: string, options: ArrFetchOptions = {}) {
+  // Optional app with no API key: fail fast without a network call.
+  if (!arrConfigured("lidarr")) return Promise.reject(new ArrNotConfiguredError("lidarr"));
   return arrFetch<T>("Lidarr", base(), path, {
     ...options,
     headers: { "X-Api-Key": apiKey(), ...options.headers },
