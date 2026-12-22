@@ -30,6 +30,21 @@ async function login(page: Page, name: string, password: string) {
   await page.waitForURL((url) => url.pathname === "/");
 }
 
+// Testers read the version (and build id) off the top bar to say which
+// build they have, so it has to show on a phone too, for users and admins,
+// without making the bar wider than the screen. Checked on pages that are
+// already signed in: sign-in is rate limited.
+async function expectVersionOnPhone(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const version = page.getByTestId("nav-version");
+  await expect(version).toBeVisible();
+  await expect(version).toHaveText(/^v\d+\.\d+\.\d+( · [0-9a-f]{7})?/);
+  const box = await version.boundingBox();
+  expect(box && box.x + box.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+}
+
 test("request → approve → sent to Radarr → available", async ({ browser, request }) => {
   // ── A regular user searches and requests a movie ──────────────────
   const userCtx = await browser.newContext();
@@ -94,6 +109,9 @@ test("request → approve → sent to Radarr → available", async ({ browser, r
   const html = await (await request.get("/login")).text();
   expect(html).toMatch(/<script[^>]+nonce="[^"]+"/);
 
+  await expectVersionOnPhone(user);
+  await expectVersionOnPhone(admin);
+
   await userCtx.close();
   await adminCtx.close();
 });
@@ -144,3 +162,4 @@ test("sign-in URLs come from the public-address allowlist, not the Host header",
     new Set([allowed]),
   );
 });
+

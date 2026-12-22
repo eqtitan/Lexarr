@@ -30,8 +30,15 @@ const SECURITY_HEADERS = [
   // long cache headers because Next.js fingerprints them.
 ];
 
+// Short build id shown beside the version in the top bar, so testers can
+// tell builds of the same version apart. The Dockerfile sets GIT_SHA from
+// --build-arg before `next build`; without it (npm run dev) it's empty.
+const gitSha = process.env.GIT_SHA ?? "";
+const BUILD_SHA = /^[0-9a-f]{7,40}$/i.test(gitSha) ? gitSha.slice(0, 7) : "";
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  env: { NEXT_PUBLIC_BUILD_SHA: BUILD_SHA },
   // Don't advertise the framework (X-Powered-By: Next.js) to scanners.
   poweredByHeader: false,
   // instrumentationHook + eslint config moved out of NextConfig in Next.js 16
