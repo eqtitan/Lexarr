@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { APP_VERSION, getChannel } from "@/lib/version";
 
 describe("version", () => {
@@ -34,5 +34,26 @@ describe("version", () => {
       const ch = getChannel();
       expect(["alpha", "beta", "rc", "stable"]).toContain(ch);
     });
+  });
+});
+
+describe("versionLabel()", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("adds the short build id when the build has one", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_SHA", "3e73487");
+    vi.resetModules();
+    const v = await import("@/lib/version");
+    expect(v.versionLabel()).toBe(`v${v.APP_VERSION} · 3e73487`);
+  });
+
+  it("is just the version without one (npm run dev)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_SHA", "");
+    vi.resetModules();
+    const v = await import("@/lib/version");
+    expect(v.versionLabel()).toBe(`v${v.APP_VERSION}`);
   });
 });

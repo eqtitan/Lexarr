@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useRef, useEffect } from "react";
 import NotificationBell from "./NotificationBell";
-import { APP_VERSION, getChannel } from "@/lib/version";
+import { APP_VERSION, BUILD_SHA, getChannel, versionLabel } from "@/lib/version";
 import { useApi } from "@/lib/use-api";
 import type { UpdateStatus } from "@/lib/update-check";
 
@@ -69,11 +69,14 @@ export default function Nav() {
           <span>
             <span className="text-[var(--accent)]">Lex</span>arr
           </span>
+          {/* Shown on every screen size: testers read it to say which
+              build they have. The build id tells apart builds of one version. */}
           <span
-            className="hidden text-xs font-normal tracking-normal text-[var(--muted)] sm:inline"
-            title={`Lexarr ${APP_VERSION} (${getChannel()})`}
+            data-testid="nav-version"
+            className="whitespace-nowrap text-[11px] font-normal tracking-normal text-[var(--muted)] sm:text-xs"
+            title={`Lexarr ${APP_VERSION}${BUILD_SHA ? ` (build ${BUILD_SHA})` : ""}, ${getChannel()}`}
           >
-            v{APP_VERSION}
+            {versionLabel()}
             {getChannel() !== "stable" && (
               <span className="ml-1 hidden sm:inline">{getChannel()}</span>
             )}
@@ -173,8 +176,7 @@ export default function Nav() {
                         ADMIN
                       </span>
                     )}
-                    {/* The nav hides the version on phones; it's always here. */}
-                    <p className="mt-1 text-[11px] text-[var(--muted)]">Lexarr v{APP_VERSION}</p>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">Lexarr {versionLabel()}</p>
                   </div>
 
                   <div className="py-1">
