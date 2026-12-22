@@ -185,7 +185,7 @@ describe("/api/admin/retry", () => {
 
   it("has no retry cap: a request already retried many times can still be retried manually", async () => {
     // Regression test: manual retry used to share a hard-capped counter
-    // with the silent background auto-retry (status-checker.ts Tier A),
+    // with the silent background auto-retry (status-checker/ Tier A),
     // so an admin could lose the ability to retry at all with no warning.
     // A deliberate admin click isn't capped the way an unattended loop is.
     routeToArr.mockResolvedValue({ arrId: 9, alreadyExists: false });

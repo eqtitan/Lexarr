@@ -2,7 +2,7 @@
  * Single source of truth for "is this request stuck, and how urgently."
  *
  * Before this file existed, "stuck" was answered independently in three
- * places with no shared definition: status-checker.ts's three escalation
+ * places with no shared definition: the status checker's three escalation
  * tiers (each with its own Prisma `where` clause and hardcoded hour
  * constant), warnings.ts's dashboard rules (its own copy of the same
  * conditions, plus its own copy of the "is this unreleased, not actually
@@ -12,7 +12,7 @@
  * to a request that had `arrId` set but kept throwing on every status
  * check: it matched none of them and sat silently stuck for months.
  *
- * Each `RuleKind` below pairs a status-checker.ts auto-escalation tier
+ * Each `RuleKind` below pairs a status-checker/ auto-escalation tier
  * (which *acts* on a stuck request once `escalateThresholdMs` has passed)
  * with a warnings.ts dashboard rule (which *tells an admin* once the
  * earlier `warnThresholdMs` has passed) -- so the two can never silently
@@ -33,7 +33,7 @@ export interface PipelineRule {
   titlePrefix: string;
   /** How old the condition must be before the dashboard shows a warning. */
   warnThresholdMs: number;
-  /** How old it must be before status-checker.ts actually acts on it. */
+  /** How old it must be before status-checker/ actually acts on it. */
   escalateThresholdMs: number;
 }
 
@@ -63,7 +63,7 @@ export const PIPELINE_RULES: { [K in RuleKind]: PipelineRule } = {
     kind: "stalled-too-long",
     severity: "warning",
     titlePrefix: "Stalled",
-    // No dashboard delay -- once status-checker.ts has already moved a
+    // No dashboard delay -- once status-checker/ has already moved a
     // request to "stalled" (Tier B's own 12h floor), the admin should see
     // it immediately. escalateThresholdMs below is Tier C's separate
     // "how long stalled before auto-failing" cutoff.
@@ -74,7 +74,7 @@ export const PIPELINE_RULES: { [K in RuleKind]: PipelineRule } = {
 
 /**
  * True when `lastError` is one of the exact strings
- * status-checker.ts's movie-unreleased block writes (the only call sites
+ * the status checker's movie-unreleased block writes (the only call sites
  * that ever set this) -- an "approved" request parked there on purpose,
  * not stuck. Matching on them is precise, not a guess.
  */
