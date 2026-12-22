@@ -6,6 +6,12 @@ import { useRouter } from "next/navigation";
 
 type AuthMode = "login" | "register" | "jellyfin";
 
+const MODE_LABEL: Record<AuthMode, string> = {
+  login: "Lexarr",
+  register: "Sign up",
+  jellyfin: "Jellyfin",
+};
+
 interface AuthConfig {
   plexEnabled: boolean;
   jellyfinEnabled: boolean;
@@ -42,6 +48,12 @@ export default function LoginPage() {
         // Network failure → fall back to defaults (Plex off, Jellyfin on)
       });
   }, []);
+
+  const modes: AuthMode[] = [
+    "login",
+    ...(authConfig.registrationOpen ? ["register" as const] : []),
+    ...(authConfig.jellyfinEnabled ? ["jellyfin" as const] : []),
+  ];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -178,31 +190,30 @@ export default function LoginPage() {
         </>
       )}
 
-      {/* Mode tabs — Register hidden when sign-ups are closed, Jellyfin when disabled */}
-      <div className="mb-4 flex rounded-lg bg-[var(--card)] p-1">
-        {(
-          [
-            "login",
-            ...(authConfig.registrationOpen ? ["register" as const] : []),
-            ...(authConfig.jellyfinEnabled ? ["jellyfin" as const] : []),
-          ] as AuthMode[]
-        ).map((m) => (
-          <button
-            key={m}
-            onClick={() => {
-              setMode(m);
-              setError("");
-            }}
-            className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium capitalize transition-colors ${
-              mode === m
-                ? "bg-[var(--accent)] text-white"
-                : "text-[var(--muted)] hover:text-[var(--foreground)]"
-            }`}
-          >
-            {m}
-          </button>
-        ))}
-      </div>
+      {/* Mode tabs — Register hidden when sign-ups are closed, Jellyfin when
+          disabled. A lone "Login" tab chooses nothing, so it isn't shown. */}
+      {modes.length > 1 && (
+        <div className="mb-4 flex rounded-lg bg-[var(--card)] p-1">
+          {modes.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => {
+                setMode(m);
+                setError("");
+              }}
+              className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                mode === m
+                  ? "bg-[var(--accent)] text-white"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <input
@@ -247,6 +258,14 @@ export default function LoginPage() {
                 : "Sign In"}
         </button>
       </form>
+
+      {mode !== "register" && (
+        <p className="mt-4 text-center text-xs text-[var(--muted)]">
+          {mode === "jellyfin"
+            ? "Use the same name and password you use for Jellyfin."
+            : "Forgot your password? Ask your Lexarr admin to reset it."}
+        </p>
+      )}
     </div>
   );
 }

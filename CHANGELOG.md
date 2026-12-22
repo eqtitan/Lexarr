@@ -10,6 +10,13 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Added
+- **Add Lexarr to your phone's home screen.** Lexarr now has a web app manifest and home-screen icons, so "Add to Home Screen" opens it full-screen like an app, with its own icon and name.
+
+### Changed
+- **Tidier sign-in page.** The mode buttons read "Lexarr", "Sign up" and "Jellyfin", and are hidden when Lexarr accounts are the only way in. A line under the form says to ask the Lexarr admin to reset a forgotten password (or, on the Jellyfin tab, to use the Jellyfin name and password).
+- **The README Quick Start uses the published image** (`ghcr.io/eqtitan/lexarr`), so there's nothing to build. Building from source is still covered, and `docker-compose.yml` is unchanged.
+
 ## [0.34.0] — 2026-12-14
 
 ### Fixed
