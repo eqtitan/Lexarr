@@ -108,7 +108,25 @@ Prereqs: Docker, an already-running *arr stack (at minimum one of
 Radarr / Sonarr / Lidarr), and a free [TMDB API key](https://www.themoviedb.org/settings/api)
 for movie/TV search.
 
-### 1 · Get the code (30 s)
+### 1 · Get the files (30 s)
+
+The quickest way uses the image published with each release, so there is
+nothing to build:
+
+```bash
+mkdir lexarr && cd lexarr
+curl -fsSLO https://raw.githubusercontent.com/eqtitan/Lexarr/master/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/eqtitan/Lexarr/master/.env.example
+# Use the published image instead of building from source:
+sed -i 's|^    build: \.$|    image: ghcr.io/eqtitan/lexarr:latest|' docker-compose.yml
+```
+
+(On a Mac, use `sed -i ''` or change the `build: .` line by hand.) To pin
+a release instead of `latest`, use a version tag such as `:0.34.0`. The
+image is `linux/amd64`.
+
+Would rather build it yourself? Clone the repo instead and leave
+`docker-compose.yml` as it is:
 
 ```bash
 git clone https://github.com/eqtitan/Lexarr.git
@@ -137,14 +155,14 @@ where to find it. The absolute minimum:
 Using `docker compose` (simplest):
 
 ```bash
-docker compose up -d --build
+docker compose up -d             # add --build if you cloned the repo
 docker compose logs -f lexarr    # wait for "✓ Ready in …"
 ```
 
-Or plain `docker run`:
+Or plain `docker run` (with the published image; if you cloned the repo,
+`docker build -t lexarr .` first and use `lexarr` as the image name):
 
 ```bash
-docker build -t lexarr .
 docker run -d \
   --name lexarr \
   --env-file .env \
@@ -153,20 +171,8 @@ docker run -d \
   --cap-drop=ALL --security-opt=no-new-privileges \
   --pids-limit=256 --memory=1g \
   --restart unless-stopped \
-  lexarr
+  ghcr.io/eqtitan/lexarr:latest
 ```
-
-#### Prefer a pre-built image?
-
-Releases from 0.32.0 on publish an image, so you can skip the build:
-
-```bash
-docker pull ghcr.io/eqtitan/lexarr:latest   # or a version, e.g. :0.32.0
-```
-
-In `docker-compose.yml`, replace `build: .` with
-`image: ghcr.io/eqtitan/lexarr:latest`; with `docker run`, use that image
-name in place of `lexarr`. The image is `linux/amd64`.
 
 ### 4 · Verify (30 s)
 
@@ -182,7 +188,7 @@ Healthy response:
 ### 5 · Sign up (1 min)
 
 Open `http://<your-server-ip>:5056` and register. **The first user
-becomes admin**, and sign-up closes after that (the Register tab
+becomes admin**, and sign-up closes after that (the Sign up tab
 disappears). Family and friends then sign in with their Jellyfin or Plex
 account, if you enabled those, or you set `REGISTRATION_OPEN=true` while
 they create accounts. Admins choose per user whether requests need
