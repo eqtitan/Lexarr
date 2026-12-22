@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { arrConfigured } from "@/lib/arr/configured";
 import { auth } from "@/lib/auth/config";
 import * as radarr from "@/lib/arr/radarr";
 import * as sonarr from "@/lib/arr/sonarr";
@@ -21,10 +22,11 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
+  // Apps this install doesn't use (no API key) aren't listed.
   const services = await Promise.all([
-    checkService("Radarr", radarr.health),
-    checkService("Sonarr", sonarr.health),
-    checkService("Lidarr", lidarr.health),
+    ...(arrConfigured("radarr") ? [checkService("Radarr", radarr.health)] : []),
+    ...(arrConfigured("sonarr") ? [checkService("Sonarr", sonarr.health)] : []),
+    ...(arrConfigured("lidarr") ? [checkService("Lidarr", lidarr.health)] : []),
     checkService("LazyLibrarian", lazylibrarian.health),
   ]);
 

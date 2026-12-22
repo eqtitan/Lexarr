@@ -8,6 +8,7 @@ import * as bazarr from "@/lib/arr/bazarr";
 import * as lazylibrarian from "@/lib/arr/lazylibrarian";
 import * as jellyfin from "@/lib/arr/jellyfin";
 import { serviceUrls } from "@/lib/arr/urls";
+import { arrConfigured } from "@/lib/arr/configured";
 
 export type ServiceCategory = "arr" | "download" | "media" | "utility";
 
@@ -25,6 +26,8 @@ export interface ServiceDefinition {
    * `docker ps --format '{{.Names}}'`.
    */
   unraidContainerName?: string;
+  /** False when this install doesn't use the service (no API key); left off the dashboard. */
+  configured?: () => boolean;
 }
 
 /**
@@ -41,6 +44,7 @@ export const SERVICE_REGISTRY: ServiceDefinition[] = [
     },
     health: radarr.health,
     unraidContainerName: "radarr",
+    configured: () => arrConfigured("radarr"),
   },
   {
     name: "Sonarr",
@@ -50,6 +54,7 @@ export const SERVICE_REGISTRY: ServiceDefinition[] = [
     },
     health: sonarr.health,
     unraidContainerName: "sonarr",
+    configured: () => arrConfigured("sonarr"),
   },
   {
     name: "Lidarr",
@@ -59,6 +64,7 @@ export const SERVICE_REGISTRY: ServiceDefinition[] = [
     },
     health: lidarr.health,
     unraidContainerName: "lidarr",
+    configured: () => arrConfigured("lidarr"),
   },
   {
     name: "Prowlarr",
@@ -117,3 +123,8 @@ export const SERVICE_REGISTRY: ServiceDefinition[] = [
     unraidContainerName: "jellyfin",
   },
 ];
+
+/** The registry entries this install uses. */
+export function activeServices(): ServiceDefinition[] {
+  return SERVICE_REGISTRY.filter((s) => s.configured?.() !== false);
+}

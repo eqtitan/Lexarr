@@ -70,7 +70,7 @@ test("request → approve → sent to Radarr → available", async ({ browser, r
     expect.objectContaining({ title: "Dune", status: "available" }),
   ]);
   await user.goto("/requests");
-  await expect(user.getByText("Available", { exact: true })).toHaveCount(1);
+  await expect(user.getByText("Ready", { exact: true })).toHaveCount(1);
 
   // ── The admin's Activity tab (dashboard notification inbox) shows it ─
   await admin.goto("/admin/dashboard");

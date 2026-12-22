@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { REQUIRED_ENV, envIssues } from "@/lib/env";
+import { ARR_KEYS, REQUIRED_ENV, envIssues } from "@/lib/env";
 import SetupNeededForm from "@/components/setup/SetupNeededForm";
 
 /**
@@ -25,7 +25,7 @@ export default function SetupNeededPage() {
         build a ready-to-paste <code>.env</code> block, add it to your container&apos;s settings and
         restart. Nothing you type here is sent anywhere or saved.
       </p>
-      <SetupNeededForm required={[...REQUIRED_ENV]} problems={problems} />
+      <SetupNeededForm required={[...REQUIRED_ENV]} oneOf={[...ARR_KEYS]} problems={problems} />
     </main>
   );
 }

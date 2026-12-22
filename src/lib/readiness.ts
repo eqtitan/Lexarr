@@ -5,6 +5,7 @@
  * count). Shown at /admin/readiness.
  */
 import { promises as fs } from "node:fs";
+import { arrConfigured } from "@/lib/arr/configured";
 import { join } from "node:path";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/db";
@@ -171,9 +172,10 @@ async function reachable(name: string, fn: () => Promise<unknown>, optional: boo
 export async function serviceChecks(now = Date.now()): Promise<ReadinessCheck[]> {
   const e = env();
   const jobs: Promise<ReadinessCheck>[] = [
-    reachable("Radarr", radarr.health, false),
-    reachable("Sonarr", sonarr.health, false),
-    reachable("Lidarr", lidarr.health, true),
+    // Apps without an API key aren't used by this install: not checked.
+    ...(arrConfigured("radarr") ? [reachable("Radarr", radarr.health, false)] : []),
+    ...(arrConfigured("sonarr") ? [reachable("Sonarr", sonarr.health, false)] : []),
+    ...(arrConfigured("lidarr") ? [reachable("Lidarr", lidarr.health, true)] : []),
   ];
   if (e.LAZYLIBRARIAN_API_KEY) jobs.push(reachable("LazyLibrarian", lazylibrarian.health, true));
   if (e.PROWLARR_API_KEY) jobs.push(reachable("Prowlarr", prowlarr.health, true));

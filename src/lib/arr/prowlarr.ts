@@ -1,7 +1,8 @@
+import { serviceUrls } from "./urls";
 import { arrFetch } from "./_fetch";
 import { env } from "@/lib/env";
 
-const base = () => `${env().ARR_HOST}:9696`;
+const base = () => serviceUrls.prowlarr();
 const apiKey = () => env().PROWLARR_API_KEY!;
 
 function api<T = unknown>(path: string) {

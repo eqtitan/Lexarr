@@ -145,7 +145,8 @@ where to find it. The absolute minimum:
 - `NEXTAUTH_SECRET` — `openssl rand -base64 32`
 - `NEXTAUTH_URL` — `http://<your-server-ip>:5056`
 - `ARR_HOST` — `http://<your-server-ip>` (no port — Lexarr appends 7878/8989/8686 itself)
-- `RADARR_API_KEY` / `SONARR_API_KEY` / `LIDARR_API_KEY` — from each app's Settings → General → API Key
+- `RADARR_API_KEY` / `SONARR_API_KEY` / `LIDARR_API_KEY` — from each app's Settings → General → API Key. Set the ones you run; one is enough
+- An app on another machine, port or path? Set `RADARR_URL` (or `SONARR_URL`, `LIDARR_URL`, …), e.g. `http://radarr:7878`
 - `TMDB_API_KEY` — your TMDB key
 - `LEXARR_WEBHOOK_SECRET` — `openssl rand -hex 16`
 
@@ -277,9 +278,10 @@ Copy `.env.example` to `.env` and fill in your values:
 | `NEXTAUTH_URL` | Yes | URL where Lexarr is accessible (e.g. `http://192.168.1.100:5056`) |
 | `AUTH_TRUST_HOST` | Yes (Docker) | Set to `true` for non-localhost deployments |
 | `ARR_HOST` | Yes | IP/hostname of your *arr server (e.g. `http://192.168.1.100`) |
-| `RADARR_API_KEY` | Yes | Find in Radarr > Settings > General > API Key |
-| `SONARR_API_KEY` | Yes | Find in Sonarr > Settings > General > API Key |
-| `LIDARR_API_KEY` | Yes | Find in Lidarr > Settings > General > API Key |
+| `RADARR_API_KEY` | One of these three | Find in Radarr > Settings > General > API Key. Without it, movies aren't offered |
+| `SONARR_API_KEY` | One of these three | Find in Sonarr > Settings > General > API Key. Without it, TV isn't offered |
+| `LIDARR_API_KEY` | One of these three | Find in Lidarr > Settings > General > API Key. Without it, music isn't offered |
+| `RADARR_URL`, `SONARR_URL`, `LIDARR_URL`, `PROWLARR_URL`, `LAZYLIBRARIAN_URL` | No | The app's own address when it isn't `ARR_HOST` at its standard port, e.g. `http://radarr:7878` or `https://media.lan/sonarr` |
 | `TMDB_API_KEY` | Yes | Free key from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) |
 | `JELLYFIN_URL` | No | Enables Jellyfin login (e.g. `http://192.168.1.100:8096`) |
 | `PLEX_CLIENT_ID` | No | Defaults to `lexarr`. Enables Plex SSO |
@@ -397,7 +399,7 @@ and dates the CHANGELOG's `[Unreleased]` block; once merged it ships with
 
 ## Contributing
 
-- **Bug reports:** [GitHub Issues](https://github.com/eqtitan/Lexarr/issues). Include your Lexarr version (shown in the nav), your \*arr versions, the relevant Docker log lines, and steps to reproduce.
+- **Bug reports:** [GitHub Issues](https://github.com/eqtitan/Lexarr/issues). Include your Lexarr version (shown in the nav, or in the account menu on a phone), your \*arr versions, the relevant Docker log lines, and steps to reproduce.
 - **Feature requests:** GitHub Issues with the `enhancement` label, or post in [r/Lexarr](https://reddit.com/r/Lexarr).
 - **Security problems:** please don't open a public issue; see [`SECURITY.md`](SECURITY.md).
 - **Pull requests:** welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.

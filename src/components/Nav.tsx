@@ -61,7 +61,7 @@ export default function Nav() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--background)]/80 backdrop-blur-md">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between px-4 py-3">
         <Link
           href="/"
           className="flex items-baseline gap-2 text-xl font-bold tracking-tight"
@@ -70,7 +70,7 @@ export default function Nav() {
             <span className="text-[var(--accent)]">Lex</span>arr
           </span>
           <span
-            className="text-xs font-normal tracking-normal text-[var(--muted)]"
+            className="hidden text-xs font-normal tracking-normal text-[var(--muted)] sm:inline"
             title={`Lexarr ${APP_VERSION} (${getChannel()})`}
           >
             v{APP_VERSION}
@@ -79,12 +79,15 @@ export default function Nav() {
             )}
           </span>
         </Link>
-        <div className="flex items-center gap-1">
+        {/* Page links. On a phone they get their own row under the logo, so
+            the bar never grows wider than the screen (it used to, which made
+            the browser zoom the whole page out and cut off the account menu). */}
+        <div className="order-last flex w-full items-center gap-1 pt-2 sm:order-none sm:ml-auto sm:mr-1 sm:w-auto sm:pt-0">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium transition-colors sm:flex-none ${
                 pathname === l.href
                   ? "bg-[var(--accent)] text-white"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -96,7 +99,7 @@ export default function Nav() {
           {role === "admin" && (
             <Link
               href="/admin/dashboard"
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              className={`flex-1 rounded-lg px-3 py-1.5 text-center text-sm font-medium transition-colors sm:flex-none ${
                 isAdminPage
                   ? "bg-[var(--accent)] text-white"
                   : "text-[var(--muted)] hover:text-[var(--foreground)]"
@@ -105,6 +108,8 @@ export default function Nav() {
               Admin
             </Link>
           )}
+        </div>
+        <div className="flex items-center gap-1">
           {updateAvailable && (
             <a
               href={updateAvailable.url}
@@ -119,10 +124,12 @@ export default function Nav() {
           {session ? (
             <>
             <NotificationBell />
-            <div ref={menuRef} className="relative ml-2">
+            <div ref={menuRef} className="relative ml-1 sm:ml-2">
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-sm font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:ring-[var(--accent)]/50 hover:bg-[var(--card)]"
+                aria-label="Account menu"
+                aria-expanded={menuOpen}
+                className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-medium text-[var(--foreground)] ring-1 ring-[var(--border)] transition-all hover:ring-[var(--accent)]/50 hover:bg-[var(--card)] sm:px-3"
               >
                 {session.user?.image ? (
                   <img
@@ -166,6 +173,8 @@ export default function Nav() {
                         ADMIN
                       </span>
                     )}
+                    {/* The nav hides the version on phones; it's always here. */}
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">Lexarr v{APP_VERSION}</p>
                   </div>
 
                   <div className="py-1">

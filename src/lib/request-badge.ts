@@ -7,14 +7,15 @@ export interface BadgeRequest {
   adminNote?: string | null;
 }
 
+// Plain words for the people who made the request, not *arr terms.
 export const statusLabels: Record<string, string> = {
-  pending: "Pending",
+  pending: "Waiting for approval",
   approved: "Approved",
   downloading: "Downloading",
-  available: "Available",
-  denied: "Denied",
-  failed: "Failed",
-  stalled: "Stalled",
+  available: "Ready",
+  denied: "Not approved",
+  failed: "Couldn't get it",
+  stalled: "Stuck",
   cancelled: "Cancelled",
 };
 
@@ -30,26 +31,26 @@ export function deriveBadge(req: BadgeRequest): { label: string; tooltip: string
   // Stalled — broken down by reason
   if (req.status === "stalled") {
     if (lower.includes("no releases found") || lower.includes("indexers returned nothing")) {
-      return { label: "Not Found", tooltip: err };
+      return { label: "Not found yet", tooltip: err };
     }
     if (lower.includes("partial")) {
-      return { label: "Partial — no more sources", tooltip: err };
+      return { label: "Partly downloaded", tooltip: err };
     }
     if (lower.includes("no progress")) {
-      return { label: "Stalled", tooltip: err };
+      return { label: "Stuck", tooltip: err };
     }
-    return { label: "Stalled", tooltip: err || "Stalled — no progress detected" };
+    return { label: "Stuck", tooltip: err || "Stuck — no progress detected" };
   }
 
   // Failed — includes arrId drift + max-retries
   if (req.status === "failed") {
     if (lower.includes("tracker drift") || lower.includes("arrid")) {
-      return { label: "Tracker drift — re-request", tooltip: err };
+      return { label: "Request again", tooltip: err };
     }
     if (lower.includes("not yet released")) {
-      return { label: "Unreleased", tooltip: err };
+      return { label: "Not out yet", tooltip: err };
     }
-    return { label: "Not Found", tooltip: err || "Could not be delivered" };
+    return { label: "Not found", tooltip: err || "Could not be delivered" };
   }
 
   // Closed by an admin: the reason is theirs, not a leftover poller error
@@ -61,7 +62,7 @@ export function deriveBadge(req: BadgeRequest): { label: string; tooltip: string
   // Approved but carrying a diagnostic note (e.g. "Awaiting release")
   if (req.status === "approved" && err) {
     if (lower.includes("awaiting release") || lower.includes("not yet released")) {
-      return { label: "Unreleased", tooltip: err };
+      return { label: "Not out yet", tooltip: err };
     }
   }
 
@@ -71,3 +72,34 @@ export function deriveBadge(req: BadgeRequest): { label: string; tooltip: string
   };
 }
 
+
+/**
+ * One plain sentence under a request on My Requests: what's happening and
+ * whether the person needs to do anything. The technical reason (indexer
+ * results, *arr errors) stays in the badge's tooltip and the timeline.
+ */
+export function statusHint(req: BadgeRequest): string | null {
+  const { label } = deriveBadge(req);
+  switch (req.status) {
+    case "pending":
+      return "An admin needs to approve this first.";
+    case "approved":
+      return label === "Not out yet"
+        ? "It isn't out yet. Lexarr will get it once it's released."
+        : "Approved. Lexarr is looking for it.";
+    case "downloading":
+      return "On its way.";
+    case "available":
+      return null;
+    case "stalled":
+      return label === "Partly downloaded"
+        ? "The download stopped partway. Lexarr keeps trying, or an admin can retry."
+        : "Nothing found yet. Lexarr keeps checking, or an admin can retry.";
+    case "failed":
+      if (label === "Request again") return "It was removed from the library. Request it again.";
+      if (label === "Not out yet") return "It isn't out yet. Request it again once it's released.";
+      return "Lexarr couldn't get this. Ask an admin to retry.";
+    default:
+      return null;
+  }
+}
