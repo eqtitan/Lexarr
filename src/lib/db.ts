@@ -1,4 +1,6 @@
+import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { env } from "./env";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
@@ -15,27 +17,48 @@ const prismaLog =
 export const SQLITE_LOCK_WAIT_SECONDS = 15;
 
 /**
- * Give SQLite writes room to wait for the lock. Prisma 5's default is about
- * 5s: when the poller, a webhook and an admin retry write at the same moment,
- * the loser failed with "Operations timed out after `N/A`" (four requests
- * failed this way in production, 2026-04 to 2026-07). Reproduced locally:
- * a write blocked for 7s fails at ~5.6s by default and succeeds with
- * `socket_timeout=15`. A URL that already sets socket_timeout, and any
- * non-file URL, is left alone.
+ * The SQLite file a DATABASE_URL points at: "file:/app/data/lexarr.db" →
+ * "/app/data/lexarr.db".
+ * - Query parameters are dropped: Prisma 5 URLs could carry
+ *   ?socket_timeout=…, which the driver would read as part of the file
+ *   name. The lock wait is set on the driver instead (below).
+ * - A relative path is taken from the prisma/ folder, as Prisma 5 did
+ *   (it resolved them next to schema.prisma), so "file:./dev.db" still
+ *   means prisma/dev.db. prisma.config.ts does the same for the CLI.
  */
-export function withSqliteLockWait(url: string | undefined): string | undefined {
-  if (!url || !url.startsWith("file:") || /[?&]socket_timeout=/.test(url)) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}socket_timeout=${SQLITE_LOCK_WAIT_SECONDS}`;
+export function sqliteFile(url: string | undefined): string {
+  const file = (url?.trim() || "file:./dev.db").replace(/^file:/, "").replace(/\?.*$/, "");
+  return path.isAbsolute(file) ? file : path.resolve(process.cwd(), "prisma", file);
 }
 
-const databaseUrl = withSqliteLockWait(env().DATABASE_URL);
+/**
+ * Prisma 7 talks to SQLite through better-sqlite3 (a driver adapter)
+ * instead of its own engine. Two settings keep existing databases working
+ * exactly as before:
+ *
+ * - timestampFormat "unixepoch-ms": Prisma 5 stored every DateTime as an
+ *   integer (milliseconds). The adapter's default is ISO text, which would
+ *   mix two formats in one column and break every date comparison
+ *   ("updated before X") on rows written before the upgrade.
+ * - timeout: how long a write waits for SQLite's lock. Prisma 5's default
+ *   was about 5s, and when the poller, a webhook and an admin retry wrote
+ *   at the same moment the loser failed with "Operations timed out" (four
+ *   requests in production, 2026-04 to 2026-07). 15s fixed that.
+ */
+// Prisma 5's engine read DATABASE_URL from process.env itself; keep that as
+// the fallback for callers (and tests) that stub env().
+// eslint-disable-next-line no-restricted-syntax
+const defaultUrl = () => env().DATABASE_URL || process.env.DATABASE_URL;
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: prismaLog as ("error" | "warn" | "info" | "query")[],
-    ...(databaseUrl ? { datasources: { db: { url: databaseUrl } } } : {}),
-  });
+export function createPrismaClient(url: string | undefined = defaultUrl()): PrismaClient {
+  const adapter = new PrismaBetterSqlite3(
+    { url: sqliteFile(url), timeout: SQLITE_LOCK_WAIT_SECONDS * 1000 },
+    { timestampFormat: "unixepoch-ms" },
+  );
+  return new PrismaClient({ adapter, log: prismaLog as ("error" | "warn" | "info" | "query")[] });
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;

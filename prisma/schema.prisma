@@ -1,6 +1,6 @@
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  // The URL comes from DATABASE_URL, read in prisma.config.ts (Prisma 7).
 }
 
 generator client {

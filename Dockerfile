@@ -6,8 +6,23 @@ FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY prisma ./prisma/
+COPY prisma.config.ts ./
 RUN npm ci
 RUN npx prisma generate
+
+# The Prisma CLI, for `prisma migrate deploy` when the container starts.
+# Since Prisma 7 the CLI needs its own dependencies (and prisma.config.ts);
+# they're installed here on their own, at the version package.json pins,
+# rather than copying the whole build-time node_modules into the image.
+# Install scripts stay on: they download the migration engine for Alpine.
+FROM base AS migrator
+WORKDIR /migrate
+COPY package.json ./app-package.json
+# The app's "overrides" (security fixes for Prisma's own dependencies)
+# apply here too.
+RUN node -e "const a=require('./app-package.json');require('fs').writeFileSync('package.json',JSON.stringify({private:true,overrides:a.overrides}))" \
+  && npm install --omit=dev --no-audit --no-fund \
+     "prisma@$(node -p "require('./app-package.json').devDependencies.prisma")"
 
 # Build the application
 FROM base AS builder
@@ -65,9 +80,18 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Next.js standalone mode does NOT include public/ in the standalone output, so we copy it explicitly.
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
+# Prisma CLI and its dependencies (migrator stage), then the generated
+# client, the SQLite driver adapter and the client runtime from the build.
+COPY --from=migrator --chown=nextjs:nodejs /migrate/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma/client ./node_modules/@prisma/client
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma/client-runtime-utils ./node_modules/@prisma/client-runtime-utils
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma/adapter-better-sqlite3 ./node_modules/@prisma/adapter-better-sqlite3
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma/driver-adapter-utils ./node_modules/@prisma/driver-adapter-utils
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bindings ./node_modules/bindings
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/file-uri-to-path ./node_modules/file-uri-to-path
 
 # Stamps the real TCP peer address on every request (x-lexarr-client-ip)
 # so rate limiting can't be dodged by changing headers; see the script.

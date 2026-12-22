@@ -144,3 +144,44 @@ jobs:
           done
           docker logs lexarr-ci
           exit 1
+
+      # Upgrading must keep an existing database working: the last release
+      # wrote it with Prisma 5, this image reads it with Prisma 7. Start the
+      # published image, create the first account, then start this image on
+      # the same volume, check the account is still there and that new rows
+      # store dates the way the old ones are stored (integers).
+      - name: Upgrade from the last release
+        run: |
+          ENVS="-e NEXTAUTH_SECRET=ci-only-secret -e AUTH_TRUST_HOST=true -e ARR_HOST=http://127.0.0.1 -e RADARR_API_KEY=x -e SONARR_API_KEY=x -e LIDARR_API_KEY=x -e TMDB_API_KEY=x"
+          wait_up() {
+            for i in $(seq 1 60); do
+              curl -fs http://localhost:5060/api/livez >/dev/null && return 0
+              sleep 1
+            done
+            docker logs "$1"; return 1
+          }
+          register() {
+            curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+              -d "{\"name\":\"$1\",\"password\":\"upgrade-pass-123\"}" http://localhost:5060/api/auth/register
+          }
+          if ! docker pull ghcr.io/eqtitan/lexarr:latest; then
+            echo "::warning::Couldn't pull the last release image, so the upgrade test was skipped."
+            exit 0
+          fi
+          docker volume create lexarr-upgrade
+          docker run -d --name lexarr-old -p 5060:5056 -v lexarr-upgrade:/app/data $ENVS ghcr.io/eqtitan/lexarr:latest
+          wait_up lexarr-old
+          test "$(register upgrade-admin)" = 200
+          docker rm -f lexarr-old
+
+          docker run -d --name lexarr-new -p 5060:5056 -v lexarr-upgrade:/app/data $ENVS -e REGISTRATION_OPEN=true lexarr:ci
+          wait_up lexarr-new
+          code=$(register upgrade-admin)
+          test "$code" = 409 || { echo "the old account is gone (expected 409, got $code)"; docker logs lexarr-new; exit 1; }
+          test "$(register upgrade-user)" = 200
+          docker exec lexarr-new node -e "
+            const D = require('better-sqlite3');
+            const rows = new D('/app/data/lexarr.db', { readonly: true })
+              .prepare('select name, typeof(createdAt) t from User').all();
+            console.log(rows);
+            if (rows.length !== 2 || rows.some((r) => r.t !== 'integer')) process.exit(1);"

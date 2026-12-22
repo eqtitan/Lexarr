@@ -2,9 +2,8 @@
  * Database-backed cache against a throwaway SQLite DB (same pattern as
  * login-lockout.test.ts).
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
-import { PrismaClient } from "@prisma/client";
-import { execSync } from "node:child_process";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, inject } from "vitest";
+import type { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -17,12 +16,11 @@ let prisma: PrismaClient;
 let cache: typeof import("@/lib/persistent-cache");
 
 beforeAll(async () => {
-  execSync(`npx prisma db push --skip-generate --accept-data-loss`, {
-    env: { ...process.env, DATABASE_URL: `file:${dbPath}` },
-    cwd: path.resolve(__dirname, "../.."),
-    stdio: "pipe",
-  });
-  prisma = new PrismaClient({ datasources: { db: { url: `file:${dbPath}` } } });
+  // The run's migrated template DB (helpers/db-template.global.ts).
+  fs.copyFileSync(inject("dbTemplate"), dbPath);
+  // Imported here, not at the top: db.ts reads DATABASE_URL when it loads.
+  const { createPrismaClient } = await import("@/lib/db");
+  prisma = createPrismaClient(`file:${dbPath}`);
   await prisma.$connect();
   cache = await import("@/lib/persistent-cache");
   cache.__testing.setEnabled(true);

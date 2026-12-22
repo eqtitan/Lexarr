@@ -27,6 +27,8 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 - Nothing to do when upgrading: an install that sets all three keys and only `ARR_HOST` works exactly as before. (A trailing slash on `ARR_HOST` no longer breaks the Radarr, Sonarr, Lidarr, Prowlarr and LazyLibrarian addresses.)
 - **Tidier sign-in page.** The mode buttons read "Lexarr", "Sign up" and "Jellyfin", and are hidden when Lexarr accounts are the only way in. A line under the form says to ask the Lexarr admin to reset a forgotten password (or, on the Jellyfin tab, to use the Jellyfin name and password).
 - **The README Quick Start uses the published image** (`ghcr.io/eqtitan/lexarr`), so there's nothing to build. Building from source is still covered, and `docker-compose.yml` is unchanged.
+- **Prisma 5 → 7.** The database layer is on Prisma 7.10 with the `better-sqlite3` driver. Existing databases need no migration and keep working as they are: dates are still stored as whole milliseconds, the same as Prisma 5 wrote them. The database settings for the Prisma command line moved from `schema.prisma` to `prisma.config.ts`; `DATABASE_URL` works as before. CI now starts the last published image, creates an account, then starts the new image on the same data and checks the account is still there.
+- The image is bigger (roughly 250 MB), because Prisma 7's command line, which applies migrations at start-up, brings more packages with it. Security fixes for some of those packages are pinned with `overrides` in `package.json`.
 
 ## [0.34.0] — 2026-12-14
 

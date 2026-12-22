@@ -43,7 +43,9 @@ src/
 │   ├── request-transition.ts # Status writes guarded on the status they read
 │   ├── cache.ts, persistent-cache.ts, rate-limit.ts, login-lockout.ts
 │   ├── csp.ts, hsts.ts, public-origin.ts, trusted-proxy.ts, webhook-auth.ts
-│   ├── notifications.ts, audit.ts, log.ts, settings.ts, setup.ts, db.ts
+│   ├── db.ts               # Prisma 7 client: better-sqlite3 adapter, dates stored as
+│   │                       #   unixepoch-ms like Prisma 5; the CLI's URL is in prisma.config.ts
+│   ├── notifications.ts, audit.ts, log.ts, settings.ts, setup.ts
 │   └── update-check.ts, version.ts, build-info.ts
 ├── proxy.ts                # Per-request CSP + setup-needed redirect (Next.js middleware)
 ├── types/                  # index.ts, external-apis.ts, dashboard.ts, next-auth.d.ts
