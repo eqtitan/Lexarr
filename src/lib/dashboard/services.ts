@@ -124,7 +124,9 @@ export const SERVICE_REGISTRY: ServiceDefinition[] = [
   },
 ];
 
-/** The registry entries this install uses. */
+/** The registry entries this install uses. A service with no address at
+ *  all (no ARR_HOST and no URL of its own, possible on a new install that
+ *  is still being set up in the browser) is left out rather than shown down. */
 export function activeServices(): ServiceDefinition[] {
-  return SERVICE_REGISTRY.filter((s) => s.configured?.() !== false);
+  return SERVICE_REGISTRY.filter((s) => s.configured?.() !== false && /^https?:\/\//i.test(s.url));
 }

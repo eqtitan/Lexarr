@@ -11,8 +11,15 @@ export async function register() {
     // pages to /setup-needed and answers APIs with 503, and nothing below
     // (admin bootstrap, background polling) runs. A restart with the
     // variables fixed brings the app up normally.
-    const { envIssues, validateEnvOrThrow } = await import("./lib/env");
-    const issues = envIssues();
+    const { startupIssues, validateEnvOrThrow, env } = await import("./lib/env");
+    // Addresses and keys saved in the app (setup guide, Admin → Settings)
+    // fill in what .env leaves out. They're encrypted with NEXTAUTH_SECRET,
+    // so without it there is nothing to load yet.
+    if (env().NEXTAUTH_SECRET) {
+      const { loadAppSettings } = await import("./lib/app-settings");
+      await loadAppSettings();
+    }
+    const issues = startupIssues();
     if (issues.length > 0) {
       console.error(
         "[env] Lexarr is not configured. Showing the setup page instead of starting.\n" +

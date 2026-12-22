@@ -144,11 +144,17 @@ where to find it. The absolute minimum:
 
 - `NEXTAUTH_SECRET` — `openssl rand -base64 32`
 - `NEXTAUTH_URL` — `http://<your-server-ip>:5056`
+- `LEXARR_WEBHOOK_SECRET` — `openssl rand -hex 16`
+
+Your apps' addresses and API keys can go in `.env` too, or you can leave
+them out and enter them in the browser: after you sign up (step 5), the
+setup guide asks for them, with a **Test** button for each app. Anything
+in `.env` wins and shows read-only there. If you prefer `.env`:
+
 - `ARR_HOST` — `http://<your-server-ip>` (no port — Lexarr appends 7878/8989/8686 itself)
 - `RADARR_API_KEY` / `SONARR_API_KEY` / `LIDARR_API_KEY` — from each app's Settings → General → API Key. Set the ones you run; one is enough
 - An app on another machine, port or path? Set `RADARR_URL` (or `SONARR_URL`, `LIDARR_URL`, …), e.g. `http://radarr:7878`
 - `TMDB_API_KEY` — your TMDB key
-- `LEXARR_WEBHOOK_SECRET` — `openssl rand -hex 16`
 
 ### 3 · Start it (2 min)
 

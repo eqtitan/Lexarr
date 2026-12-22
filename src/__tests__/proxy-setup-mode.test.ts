@@ -32,9 +32,15 @@ describe("proxy in setup-needed mode", () => {
     expect(proxy(req("/")).status).toBe(200);
   });
 
+  it("runs without the app settings, which the admin can add in the setup guide", () => {
+    for (const k of ["ARR_HOST", "TMDB_API_KEY", "RADARR_API_KEY", "SONARR_API_KEY", "LIDARR_API_KEY"]) delete process.env[k];
+    expect(proxy(req("/")).status).toBe(200);
+    expect(proxy(req("/api/search")).status).toBe(200);
+  });
+
   describe("with a required variable missing", () => {
     beforeEach(() => {
-      delete process.env.TMDB_API_KEY;
+      delete process.env.NEXTAUTH_SECRET;
     });
 
     it("redirects pages to /setup-needed", () => {
@@ -46,7 +52,7 @@ describe("proxy in setup-needed mode", () => {
     it("answers APIs with 503 and variable names only", async () => {
       const res = proxy(req("/api/search"));
       expect(res.status).toBe(503);
-      expect(await res.json()).toEqual({ error: "setup_needed", missing: ["TMDB_API_KEY"] });
+      expect(await res.json()).toEqual({ error: "setup_needed", missing: ["NEXTAUTH_SECRET"] });
     });
 
     it("still serves the setup page and the liveness and version probes", () => {

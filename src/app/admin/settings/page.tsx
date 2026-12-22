@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MusicRegionsSection from "@/components/admin/settings/MusicRegionsSection";
 import UpdateNoticeSection from "@/components/admin/settings/UpdateNoticeSection";
+import AppConnectionsSection from "@/components/admin/settings/AppConnectionsSection";
 import NotificationChannelsSection from "@/components/admin/settings/NotificationChannelsSection";
 
 export default function SettingsPage() {
@@ -59,6 +60,17 @@ export default function SettingsPage() {
         >
           Run setup guide
         </Link>
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Your apps</h2>
+          <p className="mt-0.5 text-xs text-[var(--muted)]">
+            Where Lexarr finds Radarr, Sonarr, Lidarr and the rest, and their API keys. Changes apply straight away, no
+            restart needed.
+          </p>
+        </div>
+        <AppConnectionsSection />
       </section>
 
       <UpdateNoticeSection />

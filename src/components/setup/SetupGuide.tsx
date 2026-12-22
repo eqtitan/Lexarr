@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import NotificationChannelsSection from "@/components/admin/settings/NotificationChannelsSection";
 import UpdateNoticeSection from "@/components/admin/settings/UpdateNoticeSection";
+import AppConnectionsSection from "@/components/admin/settings/AppConnectionsSection";
 import { apiSend, failure, useApi } from "@/lib/use-api";
 import type { ReadinessReport, ReadinessCheck } from "@/lib/readiness";
 import type { SetupInfo } from "@/lib/setup";
@@ -24,9 +25,11 @@ function Connections() {
   return (
     <div className="space-y-3">
       <p className="text-sm text-[var(--muted)]">
-        Lexarr hands requests to your Radarr, Sonarr and Lidarr (plus LazyLibrarian for books when you&apos;ve set it
-        up). Here&apos;s whether it can reach them now.
+        Lexarr hands requests to your Radarr, Sonarr and Lidarr (plus LazyLibrarian for books). Fill in the apps you
+        use and leave the rest empty; each one is optional. Use Test to check an address and key before saving.
       </p>
+      <AppConnectionsSection onSaved={() => void mutate()} />
+      <p className="pt-2 text-sm font-medium">Can Lexarr reach them now?</p>
       <div className={card} style={{ background: "var(--card)" }}>
         {error ? (
           <p className="text-sm text-[var(--danger)]">Couldn&apos;t run the checks — {error.message}</p>
@@ -56,9 +59,6 @@ function Connections() {
           {isValidating ? "Checking…" : "Check again"}
         </button>
       </div>
-      <p className="text-xs text-[var(--muted)]">
-        Addresses and API keys live in your <code>.env</code> file. After changing it, restart the container.
-      </p>
     </div>
   );
 }
@@ -81,7 +81,9 @@ function SignIn({ info }: { info: SetupInfo | undefined }) {
         </li>
         <li>
           <span className="font-medium">Jellyfin sign-in: {on(info?.jellyfinEnabled)}.</span>{" "}
-          <span className="text-[var(--muted)]">Needs JELLYFIN_URL. Hide it with AUTH_JELLYFIN_ENABLED=false.</span>
+          <span className="text-[var(--muted)]">
+            Uses the Jellyfin address from the Connections step. Hide it with AUTH_JELLYFIN_ENABLED=false.
+          </span>
         </li>
         <li>
           <span className="font-medium">Plex sign-in: {on(info?.plexEnabled)}.</span>{" "}

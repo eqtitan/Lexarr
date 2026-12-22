@@ -28,6 +28,32 @@ describe("which *arr apps this install uses", () => {
     expect(availableMediaTypes()).toEqual(["movie", "book"]);
   });
 
+  it("needs an address too: its own, or the server address", () => {
+    delete process.env.ARR_HOST;
+    expect(arrConfigured("radarr")).toBe(false);
+    process.env.RADARR_URL = "http://radarr:7878";
+    expect(arrConfigured("radarr")).toBe(true);
+    expect(arrConfigured("sonarr")).toBe(false);
+  });
+
+  it("offers movies and TV only with a TMDB key", () => {
+    delete process.env.TMDB_API_KEY;
+    expect(availableMediaTypes()).toEqual(["music", "book"]);
+  });
+
+  it("counts keys and addresses saved in the app (a browser-only setup)", async () => {
+    const { setSavedAppSettings } = await import("@/lib/env");
+    for (const k of ["ARR_HOST", "TMDB_API_KEY", "RADARR_API_KEY", "SONARR_API_KEY", "LIDARR_API_KEY"]) delete process.env[k];
+    expect(availableMediaTypes()).toEqual(["book"]);
+    setSavedAppSettings({ ARR_HOST: "http://saved", TMDB_API_KEY: "t", RADARR_API_KEY: "r" });
+    try {
+      expect(availableMediaTypes()).toEqual(["movie", "book"]);
+      expect(serviceUrls.radarr()).toBe("http://saved:7878");
+    } finally {
+      setSavedAppSettings({});
+    }
+  });
+
   it("never calls an app without a key", async () => {
     delete process.env.RADARR_API_KEY;
     const fetchMock = vi.fn();
