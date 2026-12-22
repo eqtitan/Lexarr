@@ -391,7 +391,7 @@ and dates the CHANGELOG's `[Unreleased]` block; once merged it ships with
 
 ## Contributing
 
-- **Bug reports:** [GitHub Issues](https://github.com/eqtitan/Lexarr/issues). Include your Lexarr version (shown in the nav), your \*arr versions, the relevant Docker log lines, and steps to reproduce.
+- **Bug reports:** [GitHub Issues](https://github.com/eqtitan/Lexarr/issues). Include your Lexarr version (shown in the nav, or in the account menu on a phone), your \*arr versions, the relevant Docker log lines, and steps to reproduce.
 - **Feature requests:** GitHub Issues with the `enhancement` label, or post in [r/Lexarr](https://reddit.com/r/Lexarr).
 - **Security problems:** please don't open a public issue; see [`SECURITY.md`](SECURITY.md).
 - **Pull requests:** welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.

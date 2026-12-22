@@ -10,6 +10,14 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Fixed
+- **The top bar fits on a phone.** It was wider than the screen (409px on a 390px phone, 481px for admins), so the browser zoomed the whole page out and the account menu was cut off. On a phone, Search, Requests and Admin now sit in their own row under the logo, and the version number moves into the account menu. Desktop looks the same.
+- **"Requested ✓" is readable.** The button no longer fades to low contrast after a request.
+
+### Changed
+- **Request statuses use plain words.** My Requests shows "Waiting for approval", "Ready", "Not approved", "Stuck", "Not found yet", "Not out yet" and "Request again" instead of "Pending", "Available", "Denied", "Stalled", "Not Found", "Unreleased" and "Tracker drift — re-request". Each request has a one-line note saying what's happening and whether anyone needs to act (for example "An admin needs to approve this first."). The technical reason is still in the badge's tooltip and the request's timeline.
+- **Search results say "On the way" instead of "Monitored",** and something already requested shows a quiet grey "Requested" instead of an orange button that looked tappable.
+
 ## [0.34.0] — 2026-12-14
 
 ### Fixed
