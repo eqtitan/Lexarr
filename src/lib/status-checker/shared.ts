@@ -9,6 +9,7 @@ import { notify } from "@/lib/notifications";
 import { updateRequestIfStatus } from "@/lib/request-transition";
 import * as lazylibrarian from "@/lib/arr/lazylibrarian";
 import { IN_THEATERS_MESSAGE } from "@/lib/pipeline-rules";
+import { availableMediaTypes } from "@/lib/arr/configured";
 import type { MediaType } from "@/types";
 import type { Prisma } from "@prisma/client";
 
@@ -26,6 +27,12 @@ export const SENT_TO_ARR: Prisma.RequestWhereInput = {
     { mediaType: "book", externalId2: { not: null, notIn: ["0"] } },
   ],
 };
+
+/** Requests whose *arr app this install still uses (its API key is set):
+ *  polling one whose app was removed would only fail every minute. */
+export function inUsedApps(): Prisma.RequestWhereInput {
+  return { mediaType: { in: availableMediaTypes() } };
+}
 
 export interface StatusCheckResult {
   updated: number;
