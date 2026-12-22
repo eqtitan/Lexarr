@@ -22,6 +22,7 @@ const MUSIC_SUB_FILTERS: { value: MusicSubFilter; label: string }[] = [
 export default function SearchBar({
   onSearch,
   onFilterChange,
+  available,
 }: {
   onSearch: (
     query: string,
@@ -32,7 +33,10 @@ export default function SearchBar({
    *  the page can filter what it shows when nothing is being searched. */
   onFilterChange?: (filter: MediaType | null) => void;
   isAdmin?: boolean;
+  /** Media types this install offers (see /api/config); all when unknown. */
+  available?: MediaType[];
 }) {
+  const filters = FILTERS.filter((f) => f.value === "all" || !available || available.includes(f.value));
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<MediaType | "all">("all");
   const [activeSub, setActiveSub] = useState<MusicSubFilter>("album");
@@ -139,7 +143,7 @@ export default function SearchBar({
         ref={filterRowRef}
         className="flex gap-3 overflow-x-auto scrollbar-none"
       >
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <button
             key={f.value}
             ref={f.value === "music" ? musicButtonRef : undefined}

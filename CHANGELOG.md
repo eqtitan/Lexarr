@@ -10,6 +10,22 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Added
+- **Radarr, Sonarr and Lidarr are each optional.** Lexarr starts with any one of `RADARR_API_KEY`, `SONARR_API_KEY` or `LIDARR_API_KEY` (the Quick Start always said one was enough, but all three were required). A media type whose app isn't set up isn't offered: its search chip, search results and home-page section are hidden, a request for it is refused with a clear message, and the app is left off the dashboard, readiness and health checks instead of showing as down. The setup page asks for "at least one of these".
+- **Each app can have its own address:** `RADARR_URL`, `SONARR_URL`, `LIDARR_URL`, `PROWLARR_URL` and `LAZYLIBRARIAN_URL`, for an app on another machine or port, a Docker container name (`http://radarr:7878`) or a path behind a reverse proxy (`https://media.lan/sonarr`). Unset, an app is still reached at `ARR_HOST` on its standard port.
+- **Add Lexarr to your phone's home screen.** Lexarr now has a web app manifest and home-screen icons, so "Add to Home Screen" opens it full-screen like an app, with its own icon and name.
+
+### Fixed
+- **The top bar fits on a phone.** It was wider than the screen (409px on a 390px phone, 481px for admins), so the browser zoomed the whole page out and the account menu was cut off. On a phone, Search, Requests and Admin now sit in their own row under the logo, and the version number moves into the account menu. Desktop looks the same.
+- **"Requested ✓" is readable.** The button no longer fades to low contrast after a request.
+
+### Changed
+- **Request statuses use plain words.** My Requests shows "Waiting for approval", "Ready", "Not approved", "Stuck", "Not found yet", "Not out yet" and "Request again" instead of "Pending", "Available", "Denied", "Stalled", "Not Found", "Unreleased" and "Tracker drift — re-request". Each request has a one-line note saying what's happening and whether anyone needs to act (for example "An admin needs to approve this first."). The technical reason is still in the badge's tooltip and the request's timeline.
+- **Search results say "On the way" instead of "Monitored",** and something already requested shows a quiet grey "Requested" instead of an orange button that looked tappable.
+- Nothing to do when upgrading: an install that sets all three keys and only `ARR_HOST` works exactly as before. (A trailing slash on `ARR_HOST` no longer breaks the Radarr, Sonarr, Lidarr, Prowlarr and LazyLibrarian addresses.)
+- **Tidier sign-in page.** The mode buttons read "Lexarr", "Sign up" and "Jellyfin", and are hidden when Lexarr accounts are the only way in. A line under the form says to ask the Lexarr admin to reset a forgotten password (or, on the Jellyfin tab, to use the Jellyfin name and password).
+- **The README Quick Start uses the published image** (`ghcr.io/eqtitan/lexarr`), so there's nothing to build. Building from source is still covered, and `docker-compose.yml` is unchanged.
+
 ## [0.34.0] — 2026-12-14
 
 ### Fixed

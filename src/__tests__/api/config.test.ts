@@ -17,6 +17,8 @@ describe("GET /api/config", () => {
     delete process.env.AUTH_PLEX_ENABLED;
     delete process.env.AUTH_JELLYFIN_ENABLED;
     delete process.env.UNRAID_BASE_URL;
+    process.env.SONARR_API_KEY = "s";
+    process.env.LIDARR_API_KEY = "l";
   });
 
   afterAll(() => {
@@ -31,6 +33,14 @@ describe("GET /api/config", () => {
     expect(json.plexEnabled).toBe(false);
     expect(json.jellyfinEnabled).toBe(true);
     expect(json.unraidBaseUrl).toBeNull();
+  });
+
+  it("lists the media types this install takes requests for", async () => {
+    const { GET } = await import("@/app/api/config/route");
+    expect((await ((await GET()) as Response).json()).mediaTypes).toEqual(["movie", "tv", "music", "book"]);
+    delete process.env.SONARR_API_KEY;
+    delete process.env.LIDARR_API_KEY;
+    expect((await ((await GET()) as Response).json()).mediaTypes).toEqual(["movie", "book"]);
   });
 
   it("reflects JELLYFIN_URL and unraidBaseUrl when set", async () => {

@@ -33,9 +33,10 @@ vi.mock("@/lib/dashboard/analytics", () => ({
 vi.mock("@/lib/dashboard/warnings", () => ({
   generateWarnings: vi.fn(),
 }));
-vi.mock("@/lib/dashboard/services", () => ({
-  SERVICE_REGISTRY: [],
-}));
+vi.mock("@/lib/dashboard/services", () => {
+  const SERVICE_REGISTRY: unknown[] = [];
+  return { SERVICE_REGISTRY, activeServices: () => SERVICE_REGISTRY };
+});
 vi.mock("@/lib/stack-health", () => ({
   readStackHealth: vi.fn(),
 }));

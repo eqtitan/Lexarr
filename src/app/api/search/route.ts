@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mediaTypeAvailable } from "@/lib/arr/configured";
 import { auth } from "@/lib/auth/config";
 import { log } from "@/lib/log";
 import { search as tmdbSearch } from "@/lib/search/tmdb";
@@ -69,7 +70,7 @@ export async function GET(req: NextRequest) {
       return [];
     }));
   }
-  if (!filter || filter === "music") {
+  if ((!filter || filter === "music") && mediaTypeAvailable("music")) {
     searches.push(musicSearch(query, musicOptions).catch((err: unknown) => {
       log.warn("search: MusicBrainz source failed", { err });
       return [];
@@ -91,6 +92,9 @@ export async function GET(req: NextRequest) {
   if (filter === "movie" || filter === "tv") {
     results = results.filter((r) => r.mediaType === filter);
   }
+
+  // Leave out what this install can't take requests for (no Radarr, say).
+  results = results.filter((r) => mediaTypeAvailable(r.mediaType));
 
   // Music sub-filter: MB's `primarytype` query clause is best-effort —
   // sometimes it returns mixed types. Post-filter is the belt that

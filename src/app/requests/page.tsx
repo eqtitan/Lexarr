@@ -4,7 +4,7 @@ import { useState, useCallback } from "react";
 import { useApi } from "@/lib/use-api";
 import PipelineTimeline from "@/components/dashboard/PipelineTimeline";
 import type { PipelineEventDTO } from "@/types/dashboard";
-import { deriveBadge } from "@/lib/request-badge";
+import { deriveBadge, statusHint } from "@/lib/request-badge";
 
 interface RequestItem {
   id: string;
@@ -187,13 +187,12 @@ export default function RequestsPage() {
                     {badge.tooltip}
                   </p>
                 )}
-                {isProblem && req.lastError && (
+                {statusHint(req) && (
                   <p
-                    className="mt-1 truncate text-xs"
-                    style={{ color: "var(--muted)" }}
-                    title={req.lastError}
+                    className="mt-1 text-xs text-[var(--muted)]"
+                    title={isProblem && req.lastError ? req.lastError : undefined}
                   >
-                    {req.lastError}
+                    {statusHint(req)}
                   </p>
                 )}
               </div>
@@ -229,7 +228,7 @@ export default function RequestsPage() {
                 </a>
               ) : (
                 <span
-                  className="rounded-full px-3 py-1 text-xs font-semibold text-white"
+                  className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold text-white"
                   style={{
                     background: statusColors[req.status] || "var(--muted)",
                   }}

@@ -8,7 +8,8 @@ import * as lidarr from "@/lib/arr/lidarr";
 import * as prowlarr from "@/lib/arr/prowlarr";
 import { computeAnalytics } from "@/lib/dashboard/analytics";
 import { generateWarnings } from "@/lib/dashboard/warnings";
-import { SERVICE_REGISTRY } from "@/lib/dashboard/services";
+import { activeServices } from "@/lib/dashboard/services";
+import { arrConfigured } from "@/lib/arr/configured";
 import { readStackHealth } from "@/lib/stack-health";
 import type {
   DashboardData,
@@ -77,6 +78,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   }
 
+  const registry = activeServices();
   // Fetch everything in parallel with allSettled so one failure doesn't break all
   const [
     radarrQueueResult,
@@ -85,12 +87,13 @@ export async function GET() {
     prowlarrIndexerResult,
     ...healthSettled
   ] = await Promise.allSettled([
-    radarr.getQueueDetails(),
-    sonarr.getQueue(),
-    lidarr.getQueue(),
+    // An app this install doesn't use reads as an empty queue.
+    arrConfigured("radarr") ? radarr.getQueueDetails() : Promise.resolve({ records: [] }),
+    arrConfigured("sonarr") ? sonarr.getQueue() : Promise.resolve({ records: [] }),
+    arrConfigured("lidarr") ? lidarr.getQueue() : Promise.resolve({ records: [] }),
     prowlarr.getIndexerStats(),
-    // Health checks for all services in SERVICE_REGISTRY order
-    ...SERVICE_REGISTRY.map((svc) => checkServiceHealth(svc.name, svc.health)),
+    // Health checks for the services this install uses, in registry order
+    ...registry.map((svc) => checkServiceHealth(svc.name, svc.health)),
   ]);
 
   // ── Queue ──────────────────────────────────────────────────────────
@@ -114,7 +117,7 @@ export async function GET() {
   for (const r of lidarrRecords) queue.push(normalizeQueueItem(r, "lidarr"));
 
   // ── Services ───────────────────────────────────────────────────────
-  const services: ServiceHealthDTO[] = SERVICE_REGISTRY.map((svc, i) => {
+  const services: ServiceHealthDTO[] = registry.map((svc, i) => {
     const result = healthSettled[i];
     if (result.status === "fulfilled") {
       return {

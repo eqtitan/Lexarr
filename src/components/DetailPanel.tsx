@@ -475,7 +475,7 @@ export default function DetailPanel({
             {libraryStatus === "available"
               ? "Already in Library"
               : libraryStatus === "monitored"
-                ? "Already Monitored"
+                ? "Already on the way"
                 : libraryStatus === "requested"
                   ? "Already Requested"
                   : result.mediaType === "book" && bookFormat === "audiobook"

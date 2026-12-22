@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Nav from "@/components/Nav";
 import SessionProvider from "@/components/SessionProvider";
 import { ToastProvider } from "@/components/Toast";
@@ -9,6 +9,12 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Lexarr",
   description: "Unified media request portal",
+  // Opened from a phone's home screen: run full-screen, titled "Lexarr".
+  appleWebApp: { capable: true, title: "Lexarr", statusBarStyle: "black" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0f0f0f",
 };
 
 /**

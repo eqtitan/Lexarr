@@ -154,9 +154,12 @@ API routes are thin HTTP handlers. Business logic lives in `src/lib/services/`:
 
 ## Environment Variables (required)
 ```
-NEXTAUTH_SECRET, ARR_HOST, RADARR_API_KEY, SONARR_API_KEY,
-LIDARR_API_KEY, TMDB_API_KEY, LEXARR_WEBHOOK_SECRET
+NEXTAUTH_SECRET, ARR_HOST, TMDB_API_KEY, LEXARR_WEBHOOK_SECRET,
+plus at least one of RADARR_API_KEY, SONARR_API_KEY, LIDARR_API_KEY
 ```
+Each *arr app is optional; gate any call to one with `arrConfigured()` /
+`mediaTypeAvailable()` from `@/lib/arr/configured`. Addresses come from
+`serviceUrls` (`@/lib/arr/urls`): `RADARR_URL` etc., else `ARR_HOST:<port>`.
 
 ## Conventions
 - Use typed imports from `@/types/external-apis` for all external API responses

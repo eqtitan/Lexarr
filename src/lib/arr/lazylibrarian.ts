@@ -1,9 +1,9 @@
+import { serviceUrls } from "./urls";
 import { arrFetch, ArrApiError, ARR_TIMEOUT_MS } from "./_fetch";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 
-const port = () => env().LAZYLIBRARIAN_PORT || "5299";
-const base = () => `${env().ARR_HOST}:${port()}`;
+const base = () => serviceUrls.lazylibrarian();
 const apiKey = () => env().LAZYLIBRARIAN_API_KEY || "";
 
 // LazyLibrarian's /api endpoint is querystring-based, not REST path-based,
