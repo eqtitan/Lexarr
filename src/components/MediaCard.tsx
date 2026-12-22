@@ -27,7 +27,7 @@ const musicReleaseLabels: Record<string, string> = {
 
 const statusBadge: Record<string, { label: string; bg: string }> = {
   available: { label: "In Library", bg: "var(--success)" },
-  monitored: { label: "Monitored", bg: "var(--tv)" },
+  monitored: { label: "On the way", bg: "var(--tv)" },
   requested: { label: "Requested", bg: "var(--warning)" },
 };
 
@@ -314,7 +314,7 @@ export default function MediaCard({
               libraryStatus === "available" ||
               libraryStatus === "monitored"
             }
-            className="ml-auto rounded-lg px-4 py-1.5 text-sm font-medium transition-all disabled:opacity-60"
+            className={`ml-auto rounded-lg px-4 py-1.5 text-sm font-medium transition-all disabled:cursor-default ${requesting ? "opacity-60" : ""}`}
             style={{
               background:
                 libraryStatus === "available"
@@ -324,24 +324,29 @@ export default function MediaCard({
                     : requested
                       ? "var(--success)"
                       : alreadyRequested || libraryStatus === "requested"
-                        ? "var(--warning)"
+                        ? "var(--card-hover)"
                         : error
                           ? "var(--danger)"
                           : "var(--accent)",
+              // Same order as the background above: only the plain
+              // "already requested" state gets the quiet grey look.
               color:
-                alreadyRequested || libraryStatus === "requested"
-                  ? "#000"
+                libraryStatus !== "available" &&
+                libraryStatus !== "monitored" &&
+                !requested &&
+                (alreadyRequested || libraryStatus === "requested")
+                  ? "var(--muted)"
                   : "white",
             }}
           >
             {libraryStatus === "available"
               ? "In Library"
               : libraryStatus === "monitored"
-                ? "Monitored"
+                ? "On the way"
                 : requested
                   ? "Requested ✓"
                   : alreadyRequested || libraryStatus === "requested"
-                    ? "Already Requested"
+                    ? "Requested"
                     : requesting
                       ? "..."
                       : error
