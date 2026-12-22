@@ -6,6 +6,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import bcrypt from "bcryptjs";
 
 export const USERS = {
@@ -24,7 +25,10 @@ for (const f of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`, `${dbFile}-journal`])
 
 execSync("npx prisma migrate deploy", { stdio: "inherit", env: process.env });
 
-const prisma = new PrismaClient();
+// Same driver settings as src/lib/db.ts (dates stored as integers, like Prisma 5).
+const prisma = new PrismaClient({
+  adapter: new PrismaBetterSqlite3({ url: dbFile }, { timestampFormat: "unixepoch-ms" }),
+});
 await prisma.user.create({
   data: {
     name: USERS.admin.name,

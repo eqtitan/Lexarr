@@ -5,9 +5,8 @@
  * pattern as crypto.test.ts). Durability across process restart is also
  * verified by instantiating a fresh PrismaClient after the first few calls.
  */
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
-import { PrismaClient } from "@prisma/client";
-import { execSync } from "node:child_process";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi, inject } from "vitest";
+import type { PrismaClient } from "@prisma/client";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -26,13 +25,12 @@ let RATE_LIMITS: typeof import("@/lib/rate-limit").RATE_LIMITS;
 type RateLimitConfig = import("@/lib/rate-limit").RateLimitConfig;
 
 beforeAll(async () => {
-  execSync(`npx prisma db push --skip-generate --accept-data-loss`, {
-    env: { ...process.env, DATABASE_URL: `file:${dbPath}` },
-    cwd: path.resolve(__dirname, "../.."),
-    stdio: "pipe",
-  });
+  // The run's migrated template DB (helpers/db-template.global.ts).
+  fs.copyFileSync(inject("dbTemplate"), dbPath);
 
-  prisma = new PrismaClient({ datasources: { db: { url: `file:${dbPath}` } } });
+  // Imported here, not at the top: db.ts reads DATABASE_URL when it loads.
+  const { createPrismaClient } = await import("@/lib/db");
+  prisma = createPrismaClient(`file:${dbPath}`);
   await prisma.$connect();
 
   const mod = await import("@/lib/rate-limit");
@@ -110,7 +108,8 @@ describe("checkRateLimit (DB-backed)", () => {
     // Simulate restart: a fresh Prisma client (new connection) reading the
     // same DB should see the persisted count. The module's `prisma` import
     // is the singleton; we verify the DB has the row.
-    const fresh = new PrismaClient({ datasources: { db: { url: `file:${dbPath}` } } });
+    const { createPrismaClient } = await import("@/lib/db");
+    const fresh = createPrismaClient(`file:${dbPath}`);
     try {
       const row = await fresh.rateLimitBucket.findFirst({ where: { key: "restart:1" } });
       expect(row).not.toBeNull();

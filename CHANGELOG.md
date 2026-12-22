@@ -10,6 +10,10 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Changed
+- **Prisma 5 → 7.** The database layer is on Prisma 7.10 with the `better-sqlite3` driver. Existing databases need no migration and keep working as they are: dates are still stored as whole milliseconds, the same as Prisma 5 wrote them. The database settings for the Prisma command line moved from `schema.prisma` to `prisma.config.ts`; `DATABASE_URL` works as before. CI now starts the last published image, creates an account, then starts the new image on the same data and checks the account is still there.
+- The image is about 230 MB bigger, because Prisma 7's command line, which applies migrations at start-up, brings more packages with it.
+
 ## [0.34.0] — 2026-12-14
 
 ### Fixed

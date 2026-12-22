@@ -18,7 +18,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^25.9.12",
     "@types/react": "^19.3.3",
@@ -26,7 +27,6 @@
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.30",
     "postcss": "^8.5.34",
-    "prisma": "^5.22.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "swr": "^2.5.1",
@@ -52,6 +52,7 @@
     "husky": "^9.1.7",
     "jsdom": "^31.0.1",
     "lint-staged": "^17.6.2",
+    "prisma": "^7.10.1",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },

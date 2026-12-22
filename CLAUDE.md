@@ -39,7 +39,7 @@ src/
 │   │   ├── request.ts      # createRequest(), validateRequestInput(), sendToArrAndUpdateStatus()
 │   │   └── admin.ts        # listPendingRequests(), approveRequest(), denyRequest()
 │   ├── cache.ts            # TTLCache (search: 5min, detail: 15min, health: 30s, library: 60s)
-│   ├── db.ts               # Prisma singleton
+│   ├── db.ts               # Prisma 7 client (better-sqlite3 adapter, dates as unixepoch-ms; prisma.config.ts holds the CLI's DATABASE_URL)
 │   ├── env.ts              # Zod-based env validation (exports typed `env` object)
 │   ├── notifications.ts    # Discord/Slack/generic webhook notifications
 │   ├── rate-limit.ts       # In-memory rate limiter (search: 30/min, request: 10/min, auth: 5/min)
