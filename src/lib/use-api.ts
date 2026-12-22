@@ -16,6 +16,8 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** The parsed error response, for routes that say more (e.g. per-field errors). */
+    public readonly body?: unknown,
   ) {
     super(message);
     this.name = "ApiError";
@@ -30,7 +32,7 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
       body && typeof body === "object" && "error" in body && typeof body.error === "string"
         ? body.error
         : `HTTP ${res.status}`;
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, body);
   }
   return body as T;
 }

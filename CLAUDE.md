@@ -4,66 +4,55 @@
 Lexarr is a unified media request portal (Next.js 16 / React 19 / TypeScript / Prisma SQLite) that lets users search and request movies, TV shows, music, and books. Requests route to Radarr, Sonarr, Lidarr, and LazyLibrarian on an Unraid media server at your-server-ip.
 
 ## Architecture
+Counts are left out on purpose: they go stale. `find src/app/api -name route.ts`
+lists the API routes, `find src -name "*.test.ts*"` the tests.
 ```
 src/
 ├── app/                    # Next.js App Router
-│   ├── api/                # 25 API routes
-│   │   ├── admin/          # Admin endpoints (requests, retry, users, notifications, dashboard, settings, audit)
-│   │   ├── auth/           # NextAuth + register (rate limited: 5/min)
-│   │   ├── webhooks/       # Radarr/Sonarr/Lidarr webhook receivers
-│   │   ├── config/         # Public config (Jellyfin URL)
-│   │   ├── library-status/ # Check if search results are already in *arr libraries
-│   │   ├── notifications/  # User notification feed (available content)
-│   │   ├── quality-profiles/ # Radarr/Sonarr quality profiles for picker UI
-│   │   ├── detail/         # Media detail lookups (TMDB, MusicBrainz, OpenLibrary)
-│   │   ├── search/         # Multi-source media search
-│   │   ├── request/        # Request creation (thin handler → service layer)
-│   │   ├── requests/       # Request listing
-│   │   └── status/         # Status polling (delegates to lib/status-checker)
-│   ├── admin/              # Admin pages (dashboard, settings, audit)
-│   ├── login/              # Login page
-│   ├── requests/           # User requests page (with Jellyfin deep links)
-│   └── page.tsx            # Main search + request page
-├── components/             # React components
-│   ├── dashboard/          # Admin dashboard: DashboardKpis (stack health, approvals, active, queue), IndexerPerformancePanel, WarningsPanel, AnalyticsGrid, PipelineTable, QueueTable, PendingApprovalsCard, plus per-service detail panels
-│   ├── ErrorBoundary.tsx   # React error boundary (wraps all pages)
-│   ├── NotificationBell.tsx # User notification bell with dropdown
-│   ├── Nav.tsx, SearchBar.tsx, MediaCard.tsx, DetailPanel.tsx, Toast.tsx
-│   └── SessionProvider.tsx
+│   ├── api/                # Route handlers (thin; logic lives in lib/services)
+│   │   ├── admin/          # Admin-only: activity, audit, dashboard, notifications, orphans, queue,
+│   │   │                   #   readiness, requests, retry, services, settings, setup, stack-health,
+│   │   │                   #   update-check, users, arr-breakers
+│   │   ├── auth/           # NextAuth, register (rate limited), Plex pin flow
+│   │   ├── webhooks/       # Radarr/Sonarr/Lidarr import webhooks → lib/status-checker/webhook.ts
+│   │   ├── livez, healthz, version   # Probes (Docker health check, deploy.ps1, readiness)
+│   │   └── config, search, detail, discover, releases, library-status, quality-profiles,
+│   │       music-preview, notifications, request, requests, status
+│   ├── admin/              # Admin pages: dashboard, settings, users, audit, readiness
+│   ├── setup/              # First-run setup guide (first admin)
+│   ├── setup-needed/       # Shown while required env vars are missing (src/proxy.ts)
+│   ├── login/, requests/   # Sign-in page; the user's requests (with Jellyfin deep links)
+│   └── page.tsx            # Home: search, discover feed, request
+├── components/             # Nav, SearchBar, MediaCard, DetailPanel, Toast, NotificationBell,
+│                           #   ErrorBoundary, ReleasesFeed; admin/, dashboard/, setup/ subfolders
 ├── lib/
-│   ├── arr/                # *arr service integrations (radarr, sonarr, lidarr, lazylibrarian, qbittorrent, nzbget, bazarr, prowlarr, jellyfin, router)
-│   ├── auth/               # NextAuth config (credentials, Plex SSO, Jellyfin auth)
-│   ├── dashboard/          # Analytics + service health
-│   ├── search/             # TMDB, MusicBrainz, OpenLibrary (with Google Books cover fallback)
-│   ├── services/           # Business logic layer
-│   │   ├── request.ts      # createRequest(), validateRequestInput(), sendToArrAndUpdateStatus()
-│   │   └── admin.ts        # listPendingRequests(), approveRequest(), denyRequest()
-│   ├── cache.ts            # TTLCache (search: 5min, detail: 15min, health: 30s, library: 60s)
-│   ├── db.ts               # Prisma 7 client (better-sqlite3 adapter, dates as unixepoch-ms; prisma.config.ts holds the CLI's DATABASE_URL)
-│   ├── env.ts              # Zod-based env validation (exports typed `env` object)
-│   ├── notifications.ts    # Discord/Slack/generic webhook notifications
-│   ├── rate-limit.ts       # In-memory rate limiter (search: 30/min, request: 10/min, auth: 5/min)
-│   ├── status-checker.ts   # Background polling + webhook-triggered status updates
-│   └── audit.ts            # Admin action audit logging
-├── types/
-│   ├── index.ts            # MediaType, SearchResult, LibraryStatusValue, etc.
-│   ├── external-apis.ts    # TMDB, MusicBrainz, OpenLibrary, Arr response types (18+ interfaces)
-│   ├── dashboard.ts        # Dashboard-specific types
-│   └── next-auth.d.ts      # NextAuth session type extensions
-├── __tests__/              # Vitest test suite (11 files)
-│   ├── setup.ts
-│   ├── auth.test.ts        # Registration validation + rate limiting
-│   ├── rate-limit.test.ts  # Rate limiter unit tests
-│   ├── admin.test.ts       # Admin auth + status transition tests
-│   ├── request-validation.test.ts  # Request input validation
-│   ├── library-status.test.ts      # Library status merge logic
-│   ├── singles.test.ts             # Music singles: releaseType validation, MB normalization, routing branch
-│   ├── indexer-aggregation.test.ts # Prowlarr-based indexer stats aggregation
-│   ├── webhooks.test.ts    # Webhook token validation
-│   ├── validation.test.ts  # Input validation + scoring formula
-│   ├── cache.test.ts       # TTLCache tests
-│   └── env.test.ts         # Env validation tests
-└── instrumentation.ts      # Background status polling (60s interval, circuit breaker)
+│   ├── arr/                # *arr clients (radarr, sonarr, lidarr, lazylibrarian, prowlarr,
+│   │                       #   qbittorrent, nzbget, bazarr, jellyfin), router, media-state,
+│   │                       #   circuit-breaker, urls, queue-pages, orphans
+│   ├── auth/               # NextAuth config, Plex and Jellyfin sign-in
+│   ├── dashboard/          # Analytics, service health, warnings
+│   ├── search/             # TMDB, MusicBrainz, OpenLibrary (+ Google Books covers), Last.fm
+│   ├── services/           # Business logic: request, admin, retry, users, discover, library-status
+│   ├── status-checker/     # Background polling and webhook-triggered status updates:
+│   │                       #   index.ts (one cycle), poll.ts, escalation.ts (Tiers A-D),
+│   │                       #   late-arrivals.ts, webhook.ts, shared.ts
+│   ├── dead-downloads.ts   # Removes dead *arr downloads (issue 28)
+│   ├── env.ts              # Zod env validation (`env()`, `envIssues()`)
+│   ├── readiness.ts, health.ts, health-alerts.ts   # Readiness report and alerts
+│   ├── pipeline-rules.ts   # Shared thresholds for the escalation tiers and dashboard
+│   ├── request-transition.ts # Status writes guarded on the status they read
+│   ├── cache.ts, persistent-cache.ts, rate-limit.ts, login-lockout.ts
+│   ├── csp.ts, hsts.ts, public-origin.ts, trusted-proxy.ts, webhook-auth.ts
+│   ├── db.ts               # Prisma 7 client: better-sqlite3 adapter, dates stored as
+│   │                       #   unixepoch-ms like Prisma 5; the CLI's URL is in prisma.config.ts
+│   ├── notifications.ts, audit.ts, log.ts, settings.ts, setup.ts
+│   └── update-check.ts, version.ts, build-info.ts
+├── proxy.ts                # Per-request CSP + setup-needed redirect (Next.js middleware)
+├── types/                  # index.ts, external-apis.ts, dashboard.ts, next-auth.d.ts
+├── __tests__/              # Vitest: unit and route tests at the top level, api/ route tests,
+│                           #   db/ real-SQLite tests (helpers/test-db.ts), helpers/
+└── instrumentation.ts      # Starts background status polling (60s, backs off after failures)
+e2e/                        # Playwright smoke against a stub *arr/TMDB server (stub-server.mjs)
 ```
 
 ## Key Commands
@@ -73,7 +62,7 @@ npm run build        # Build for production (prisma generate + next build)
 npm run test         # Run vitest test suite
 npm run build && npm run e2e  # Playwright end-to-end smoke (see README "Tests")
 npm run test:watch   # Run tests in watch mode
-npm run test:coverage # Run tests with coverage (@vitest/coverage-v8)
+npm run test:coverage # Run tests with coverage (@vitest/coverage-istanbul; read coverage/coverage-summary.json)
 npm run lint         # Run ESLint
 npx tsc --noEmit     # Type check
 ```
@@ -81,6 +70,8 @@ npx tsc --noEmit     # Type check
 ## Quality Gates
 - Type errors, lint errors and lint warnings: 0 (CI enforces all three)
 - Tests: vitest unit/route tests plus a Playwright end-to-end smoke; CI runs both
+- Vitest runs in Node by default. Component tests (`*.test.tsx`) start with
+  `// @vitest-environment jsdom`; a new one without it fails with "document is not defined"
 - Pre-commit hooks: husky + lint-staged (auto lint + related tests)
 
 ## Key Features
@@ -163,11 +154,15 @@ API routes are thin HTTP handlers. Business logic lives in `src/lib/services/`:
 - `admin.ts` — approveRequest(), denyRequest(), listPendingRequests()
 - Shared helper: `sendToArrAndUpdateStatus()` (used by both request creation and admin approval)
 
-## Environment Variables (required)
-```
-NEXTAUTH_SECRET, ARR_HOST, RADARR_API_KEY, SONARR_API_KEY,
-LIDARR_API_KEY, TMDB_API_KEY, LEXARR_WEBHOOK_SECRET
-```
+## Environment Variables
+Only `NEXTAUTH_SECRET` is required to start (plus `LEXARR_WEBHOOK_SECRET` for
+webhooks). `ARR_HOST`, `TMDB_API_KEY`, the *arr keys and URLs, and
+`JELLYFIN_URL` (`APP_SETTINGS` in `src/lib/env.ts`) can be in `.env` or saved
+in the app (`src/lib/app-settings.ts`, keys encrypted by `src/lib/secret-box.ts`).
+`env()` merges them, `.env` winning; always read them through `env()`.
+Each *arr app is optional; gate any call to one with `arrConfigured()` /
+`mediaTypeAvailable()` from `@/lib/arr/configured`. Addresses come from
+`serviceUrls` (`@/lib/arr/urls`): `RADARR_URL` etc., else `ARR_HOST:<port>`.
 
 ## Conventions
 - Use typed imports from `@/types/external-apis` for all external API responses

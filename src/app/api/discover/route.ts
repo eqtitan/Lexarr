@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mediaTypeAvailable } from "@/lib/arr/configured";
 import { log } from "@/lib/log";
 import { auth } from "@/lib/auth/config";
 import {
@@ -44,6 +45,9 @@ export async function GET(req: NextRequest) {
   if (type !== "music" && type !== "book") {
     return NextResponse.json({ error: "type must be music or book" }, { status: 400 });
   }
+
+  // No Lidarr on this install: no music to offer.
+  if (!mediaTypeAvailable(type)) return NextResponse.json({ sections: [], builtAt: null });
 
   const cached = discoverFilteredCache.get(type) as DiscoverResponse | undefined;
   if (cached) return NextResponse.json({ ...cached, cached: true });

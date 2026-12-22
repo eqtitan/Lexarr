@@ -7,7 +7,7 @@
  * route-local copy dropped them, re-sending a single as a full album and an
  * audiobook as an ebook.
  *
- * No hard cap here (unlike the background auto-retry in status-checker.ts,
+ * No hard cap here (unlike the background auto-retry in status-checker/,
  * which caps at MAX_AUTO_RETRIES and uses its own `autoRetryCount`). A
  * manual retry is a deliberate, authenticated admin action -- rationing it
  * the same way an unattended loop needs to be rationed just meant an admin

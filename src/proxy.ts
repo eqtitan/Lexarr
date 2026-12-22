@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, newNonce } from "@/lib/csp";
 import { hstsHeader } from "@/lib/hsts";
-import { envIssues } from "@/lib/env";
+import { startupIssues } from "@/lib/env";
 
 /** Still served while required settings are missing: the setup page itself,
  *  and the probes that tell Docker and deploy.ps1 what state the app is in. */
@@ -18,7 +18,7 @@ const SETUP_MODE_OPEN = ["/setup-needed", "/api/livez", "/api/version"];
  * and a second, nonce-less policy would block Next.js's own scripts.
  */
 export function proxy(request: NextRequest) {
-  const issues = envIssues();
+  const issues = startupIssues();
   if (issues.length > 0) {
     const path = request.nextUrl.pathname;
     if (!SETUP_MODE_OPEN.includes(path)) {

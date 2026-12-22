@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The setup guide's flow: step navigation, skipping, finishing, and what
  * the webhook step shows.
@@ -15,6 +16,9 @@ vi.mock("@/components/admin/settings/NotificationChannelsSection", () => ({
 }));
 vi.mock("@/components/admin/settings/UpdateNoticeSection", () => ({
   default: () => <div>update notices section</div>,
+}));
+vi.mock("@/components/admin/settings/AppConnectionsSection", () => ({
+  default: () => <div>app connections section</div>,
 }));
 vi.mock("@/lib/use-api", () => ({
   apiSend: (...args: unknown[]) => apiSend(...args),

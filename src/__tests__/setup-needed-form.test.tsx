@@ -31,4 +31,18 @@ describe("SetupNeededForm", () => {
     const v = (screen.getByLabelText(/NEXTAUTH_SECRET/) as HTMLInputElement).value;
     expect(v.length).toBeGreaterThanOrEqual(40);
   });
+
+  it("asks for at least one of the *arr keys and leaves the rest out", () => {
+    const arrs = ["RADARR_API_KEY", "SONARR_API_KEY", "LIDARR_API_KEY"];
+    render(<SetupNeededForm required={["ARR_HOST"]} oneOf={arrs} problems={{ SONARR_API_KEY: "missing" }} />);
+    expect(screen.getByText(/At least one of these/)).toBeTruthy();
+    expect(screen.queryByText("missing")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/ARR_HOST/), { target: { value: "http://10.0.0.5" } });
+    expect((screen.getByText("Copy") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/RADARR_API_KEY/), { target: { value: "abc" } });
+    expect((screen.getByText("Copy") as HTMLButtonElement).disabled).toBe(false);
+    const block = screen.getByTestId("env-block").textContent ?? "";
+    expect(block).toContain("RADARR_API_KEY=abc");
+    expect(block).not.toContain("SONARR_API_KEY");
+  });
 });

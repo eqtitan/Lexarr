@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { arrConfigured } from "@/lib/arr/configured";
 import { auth } from "@/lib/auth/config";
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import { log } from "@/lib/log";
@@ -38,6 +39,9 @@ export async function GET(req: NextRequest) {
       { status: 400 },
     );
   }
+
+  // No Radarr/Sonarr on this install: nothing to pick from.
+  if (!arrConfigured(type === "movie" ? "radarr" : "sonarr")) return NextResponse.json([]);
 
   const cacheKey = `quality-profiles:${type}`;
   const cached = searchCache.get(cacheKey) as QualityProfile[] | undefined;

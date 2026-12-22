@@ -10,6 +10,7 @@ import MediaCard from "@/components/MediaCard";
 import DetailPanel from "@/components/DetailPanel";
 import ReleasesFeed from "@/components/ReleasesFeed";
 import { useToast } from "@/components/Toast";
+import { useApi } from "@/lib/use-api";
 import type {
   SearchResult,
   MediaType,
@@ -32,6 +33,8 @@ export default function Home() {
     Record<string, LibraryStatusValue>
   >({});
   const { toast } = useToast();
+  // Which media types this install offers (Radarr/Sonarr/Lidarr are optional).
+  const { data: config } = useApi<{ mediaTypes?: MediaType[] }>("/api/config");
 
   const handleSearch = useCallback(
     async (
@@ -165,7 +168,7 @@ export default function Home() {
         </p>
       </div>
 
-      <SearchBar onSearch={handleSearch} onFilterChange={setCategory} isAdmin={isAdmin} />
+      <SearchBar onSearch={handleSearch} onFilterChange={setCategory} isAdmin={isAdmin} available={config?.mediaTypes} />
 
       {loading && (
         <div className="space-y-3">

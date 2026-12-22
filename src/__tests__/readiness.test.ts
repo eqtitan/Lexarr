@@ -105,6 +105,7 @@ describe("backup checks", () => {
 
 describe("service checks", () => {
   it("fails a required *arr, warns on an optional one, and skips unconfigured ones", async () => {
+    Object.assign(envVals, { ARR_HOST: "http://arr.test", RADARR_API_KEY: "r", SONARR_API_KEY: "s", LIDARR_API_KEY: "l" });
     envVals.QBITTORRENT_URL = "http://qb";
     const c = await r.serviceChecks();
     expect(byId(c, "svc-radarr").status).toBe("ok");
@@ -113,6 +114,16 @@ describe("service checks", () => {
     expect(byId(c, "svc-qbittorrent").status).toBe("warn"); // health() === false
     expect(byId(c, "svc-nzbget")).toBeUndefined();
     expect(byId(c, "stack-health").status).toBe("warn");
+  });
+});
+
+describe("service checks without every *arr app", () => {
+  it("leaves out apps this install doesn't use", async () => {
+    Object.assign(envVals, { ARR_HOST: "http://arr.test", RADARR_API_KEY: "r" });
+    const c = await r.serviceChecks();
+    expect(byId(c, "svc-radarr").status).toBe("ok");
+    expect(byId(c, "svc-sonarr")).toBeUndefined();
+    expect(byId(c, "svc-lidarr")).toBeUndefined();
   });
 });
 

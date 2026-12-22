@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The setup guide opens by itself for an admin on a new or reset install,
  * once per browser session, and never for anyone else or while already on it.

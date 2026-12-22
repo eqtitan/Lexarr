@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { REQUIRED_ENV, envIssues } from "@/lib/env";
+import { REQUIRED_ENV, startupIssues } from "@/lib/env";
 import SetupNeededForm from "@/components/setup/SetupNeededForm";
 
 /**
@@ -9,7 +9,7 @@ import SetupNeededForm from "@/components/setup/SetupNeededForm";
  * names only, never values, and stores nothing.
  */
 export default function SetupNeededPage() {
-  const issues = envIssues();
+  const issues = startupIssues();
   if (issues.length === 0) redirect("/");
 
   const problems: Record<string, "missing" | "invalid"> = {};
@@ -25,7 +25,14 @@ export default function SetupNeededPage() {
         build a ready-to-paste <code>.env</code> block, add it to your container&apos;s settings and
         restart. Nothing you type here is sent anywhere or saved.
       </p>
-      <SetupNeededForm required={[...REQUIRED_ENV]} problems={problems} />
+      <p className="mt-2 text-sm text-[var(--muted)]">
+        Your apps&apos; addresses and API keys (Radarr, Sonarr, Lidarr, TMDB…) can wait: once Lexarr
+        starts, the first person to sign up becomes the admin and adds them in the setup guide.
+      </p>
+      <SetupNeededForm
+        required={[...new Set<string>([...REQUIRED_ENV, ...issues.map((i) => i.name)])]}
+        problems={problems}
+      />
     </main>
   );
 }

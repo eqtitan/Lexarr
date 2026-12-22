@@ -14,14 +14,28 @@
  */
 import { z } from "zod";
 
-const envSchema = z.object({
+/** An http(s) address. (z.string().url() also takes "radarr:7878" as a URL
+ *  with scheme "radarr", which is the mistake worth catching here.) */
+const httpUrl = z.string().regex(/^https?:\/\/\S+$/i, "must start with http:// or https://");
+
+const envObject = z.object({
   // Required
   NEXTAUTH_SECRET: z.string().min(1),
+  // Needed, but each can instead be saved in the app (APP_SETTINGS below):
+  // missing ones don't stop Lexarr starting, the setup guide asks for them.
   ARR_HOST: z.string().url().or(z.string().startsWith("http")),
-  RADARR_API_KEY: z.string().min(1),
-  SONARR_API_KEY: z.string().min(1),
-  LIDARR_API_KEY: z.string().min(1),
   TMDB_API_KEY: z.string().min(1),
+  // At least one of these three (see the refine below and src/lib/arr/configured.ts).
+  RADARR_API_KEY: z.string().optional(),
+  SONARR_API_KEY: z.string().optional(),
+  LIDARR_API_KEY: z.string().optional(),
+  // Where each app lives when it isn't ARR_HOST at its standard port
+  // (another host or port, a Docker name, or a path behind a proxy).
+  RADARR_URL: httpUrl.optional(),
+  SONARR_URL: httpUrl.optional(),
+  LIDARR_URL: httpUrl.optional(),
+  PROWLARR_URL: httpUrl.optional(),
+  LAZYLIBRARIAN_URL: httpUrl.optional(),
 
   // Optional
   NEXTAUTH_URL: z.string().optional(),
@@ -106,34 +120,93 @@ const envSchema = z.object({
   // dashboard (e.g. http://192.168.1.100). Unset: no deep links.
   UNRAID_BASE_URL: z.string().optional(),
 });
+/** Radarr, Sonarr and Lidarr are each optional, but Lexarr needs one of them. */
+export const ARR_KEYS = ["RADARR_API_KEY", "SONARR_API_KEY", "LIDARR_API_KEY"] as const;
 
-export type Env = z.infer<typeof envSchema>;
+const envSchema = envObject.superRefine((e, ctx) => {
+  if (ARR_KEYS.some((k) => e[k]?.trim())) return;
+  for (const k of ARR_KEYS) {
+    ctx.addIssue({ code: "custom", path: [k], message: "Set at least one of RADARR_API_KEY, SONARR_API_KEY, LIDARR_API_KEY" });
+  }
+});
+
+
+export type Env = z.infer<typeof envObject>;
 
 /**
- * process.env without empty values. .env.example lists every variable as
- * `KEY=`, and Docker's --env-file passes those through as "", so an
- * untouched line must count as unset, not as an (invalid) empty value.
+ * Settings an admin can also save in the app (Admin → Settings → Your apps,
+ * and the setup guide) instead of in .env. A value in .env always wins, so
+ * an install configured through .env behaves exactly as before.
+ * src/lib/app-settings.ts stores them; this file only reads the copy that
+ * module keeps in memory.
+ */
+export const APP_SETTINGS = [
+  "ARR_HOST",
+  "TMDB_API_KEY",
+  "RADARR_URL",
+  "RADARR_API_KEY",
+  "SONARR_URL",
+  "SONARR_API_KEY",
+  "LIDARR_URL",
+  "LIDARR_API_KEY",
+  "PROWLARR_URL",
+  "PROWLARR_API_KEY",
+  "LAZYLIBRARIAN_URL",
+  "LAZYLIBRARIAN_API_KEY",
+  "JELLYFIN_URL",
+] as const;
+export type AppSettingName = (typeof APP_SETTINGS)[number];
+const IN_APP = new Set<string>(APP_SETTINGS);
+
+/** The saved copy lives on globalThis: Next.js bundles src/proxy.ts and the
+ *  route handlers separately, and both must see the same values. */
+const SAVED = Symbol.for("lexarr.savedAppSettings");
+type SavedHolder = { [SAVED]?: Partial<Record<AppSettingName, string>> };
+
+/** The app-saved settings Lexarr is using now (decrypted). */
+export function savedAppSettings(): Partial<Record<AppSettingName, string>> {
+  return (globalThis as SavedHolder)[SAVED] ?? {};
+}
+
+/** Replace the in-memory copy. Only src/lib/app-settings.ts (and tests) call this. */
+export function setSavedAppSettings(values: Partial<Record<AppSettingName, string>>): void {
+  const clean: Partial<Record<AppSettingName, string>> = {};
+  for (const k of APP_SETTINGS) {
+    const v = values[k];
+    if (typeof v === "string" && v.trim() !== "") clean[k] = v.trim();
+  }
+  (globalThis as SavedHolder)[SAVED] = clean;
+}
+
+/**
+ * process.env without empty values, over the settings saved in the app.
+ * .env.example lists every variable as `KEY=`, and Docker's --env-file
+ * passes those through as "", so an untouched line must count as unset,
+ * not as an (invalid) empty value -- and lets a saved value show through.
  */
 function setVars(): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = { ...savedAppSettings() };
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && v.trim() !== "") out[k] = v;
   return out;
 }
 
-/** The six variables Lexarr cannot start without. */
-export const REQUIRED_ENV = [
-  "NEXTAUTH_SECRET",
-  "ARR_HOST",
-  "RADARR_API_KEY",
-  "SONARR_API_KEY",
-  "LIDARR_API_KEY",
-  "TMDB_API_KEY",
-] as const;
+/** Variables that are set in process.env itself (not saved in the app). */
+export function envSetNames(): Set<string> {
+  const out = new Set<string>();
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && v.trim() !== "") out.add(k);
+  return out;
+}
+
+/** The variables Lexarr cannot start without. ARR_HOST, TMDB_API_KEY and
+ *  one of ARR_KEYS are needed too, but can be saved in the app instead. */
+export const REQUIRED_ENV = ["NEXTAUTH_SECRET"] as const;
 
 export interface EnvIssue {
   /** Variable name. Never its value: this list is shown to signed-out visitors. */
   name: string;
   problem: "missing" | "invalid";
+  /** Can be saved in the app instead (see APP_SETTINGS). */
+  inApp: boolean;
 }
 
 /**
@@ -152,9 +225,27 @@ export function envIssues(): EnvIssue[] {
     const name = String(i.path[0] ?? "");
     if (!name || seen.has(name)) continue;
     seen.add(name);
-    out.push({ name, problem: raw[name] === undefined ? "missing" : "invalid" });
+    out.push({ name, problem: raw[name] === undefined ? "missing" : "invalid", inApp: IN_APP.has(name) });
+  }
+  // The "one of the three *arr keys" rule only runs once everything else
+  // parses, so add it here too: the setup page should list every gap at once.
+  if (!ARR_KEYS.some((k) => raw[k]?.trim())) {
+    for (const k of ARR_KEYS) {
+      if (!seen.has(k)) out.push({ name: k, problem: "missing", inApp: true });
+    }
   }
   return out;
+}
+
+/**
+ * The problems that stop Lexarr starting: setup-needed mode (src/proxy.ts,
+ * instrumentation.ts) is only for these. A missing ARR_HOST, TMDB key or
+ * *arr key doesn't count -- the first admin can sign in and add them in the
+ * setup guide. A value that is set but malformed in .env still does.
+ */
+export function startupIssues(): EnvIssue[] {
+  const fromEnv = envSetNames();
+  return envIssues().filter((i) => !i.inApp || (i.problem === "invalid" && fromEnv.has(i.name)));
 }
 
 /** The validated config, read now. Never throws (see file comment). */
@@ -171,9 +262,11 @@ export function env(): Env {
  * arrives via `docker run --env-file`).
  */
 export function validateEnvOrThrow(): void {
+  const blocking = new Set(startupIssues().map((i) => i.name));
   const result = envSchema.safeParse(setVars());
-  if (!result.success) {
-    const issues = result.error.issues
+  const failures = result.success ? [] : result.error.issues.filter((i) => blocking.has(String(i.path[0] ?? "")));
+  if (failures.length > 0) {
+    const issues = failures
       .map((i) => `  ${i.path.join(".")}: ${i.message}`)
       .join("\n");
     throw new Error(
@@ -181,7 +274,7 @@ export function validateEnvOrThrow(): void {
     );
   }
 
-  if (!result.data.LEXARR_WEBHOOK_SECRET) {
+  if (!env().LEXARR_WEBHOOK_SECRET) {
     // Plain console.warn: this runs before the structured logger is
     // imported in instrumentation.ts.
     console.warn(

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * The category chips (All / Movies / TV / Music / Books) must change what the
  * home page shows when nothing is typed. They used to filter search results
