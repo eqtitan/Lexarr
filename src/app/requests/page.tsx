@@ -2,7 +2,7 @@
 
 import { solidBadge } from "@/lib/badge";
 import { useState, useCallback } from "react";
-import { useApi } from "@/lib/use-api";
+import { apiSend, useApi } from "@/lib/use-api";
 import PipelineTimeline from "@/components/dashboard/PipelineTimeline";
 import type { PipelineEventDTO } from "@/types/dashboard";
 import { deriveBadge, statusHint } from "@/lib/request-badge";
@@ -19,6 +19,8 @@ interface RequestItem {
   adminNote?: string | null;
   createdAt: string;
   updatedAt?: string;
+  /** The owner can cancel it themselves (nothing has reached an app yet). */
+  canCancel?: boolean;
 }
 
 const statusColors: Record<string, string> = {
@@ -71,6 +73,23 @@ export default function RequestsPage() {
   const loading = isLoading || configLoading;
   const fetchRequests = () => void mutate();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Two-step cancel: the first press asks, the second cancels.
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<{ id: string; message: string } | null>(null);
+  async function cancelRequest(id: string) {
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      await apiSend(`/api/requests/${id}`, "DELETE");
+      setConfirmCancelId(null);
+      await mutate();
+    } catch (err) {
+      setCancelError({ id, message: err instanceof Error ? err.message : "Something went wrong. Try again." });
+    } finally {
+      setCancelling(false);
+    }
+  }
   // Cached timeline events, keyed by request id.
   // `null` sentinel = fetch failed; undefined = never fetched.
   const [timelines, setTimelines] = useState<
@@ -281,6 +300,48 @@ export default function RequestsPage() {
                       events={events}
                       currentStatus={req.status}
                     />
+                  )}
+                  {req.canCancel && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3 text-sm">
+                      {confirmCancelId === req.id ? (
+                        <>
+                          <span>Cancel this request?</span>
+                          <button
+                            type="button"
+                            onClick={() => void cancelRequest(req.id)}
+                            disabled={cancelling}
+                            className="min-h-9 rounded-lg px-3 text-xs font-medium text-white disabled:opacity-60"
+                            style={{ background: "#dc2626" }}
+                          >
+                            {cancelling ? "Cancelling…" : "Yes, cancel it"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelId(null)}
+                            disabled={cancelling}
+                            className="min-h-9 rounded-lg px-3 text-xs font-medium ring-1 ring-[var(--border)]"
+                          >
+                            Keep it
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCancelError(null);
+                            setConfirmCancelId(req.id);
+                          }}
+                          className="min-h-9 rounded-lg px-3 text-xs font-medium text-[var(--muted)] ring-1 ring-[var(--border)] hover:text-[var(--foreground)]"
+                        >
+                          Cancel request
+                        </button>
+                      )}
+                      {cancelError?.id === req.id && (
+                        <span role="alert" className="text-xs text-[var(--danger)]">
+                          {cancelError.message}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               )}

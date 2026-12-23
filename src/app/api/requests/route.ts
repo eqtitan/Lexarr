@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth/config";
 import { userFacingError } from "@/lib/user-facing-error";
+import { canCancelOwn } from "@/lib/services/cancel-own";
 
 export async function GET() {
   const session = await auth();
@@ -20,8 +21,12 @@ export async function GET() {
   });
   // Reasons saved before 0.28.0 can hold raw *arr or database errors;
   // non-admins get the plain-English version.
+  // canCancel: the owner may cancel it themselves (services/cancel-own.ts).
   return NextResponse.json({
-    requests:
-      role === "admin" ? requests : requests.map((r) => ({ ...r, lastError: userFacingError(r.lastError) })),
+    requests: requests.map((r) => ({
+      ...r,
+      lastError: role === "admin" ? r.lastError : userFacingError(r.lastError),
+      canCancel: r.userId === userId && canCancelOwn(r),
+    })),
   });
 }

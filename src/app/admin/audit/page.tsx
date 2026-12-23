@@ -18,6 +18,8 @@ interface AuditEntry {
 const ACTION_LABELS: Record<string, string> = {
   approve_request: "Approved request",
   deny_request: "Denied request",
+  cancel_request: "Cancelled request",
+  cancel_own_request: "Cancelled own request",
   retry_request: "Retried request",
   retry_all_failed: "Retried all failed",
   blocklist_queue: "Blocklisted download",
@@ -33,6 +35,8 @@ const ACTION_LABELS: Record<string, string> = {
 const ACTION_COLORS: Record<string, string> = {
   approve_request: "var(--success)",
   deny_request: "var(--danger)",
+  cancel_request: "var(--warning)",
+  cancel_own_request: "var(--muted)",
   retry_request: "var(--accent)",
   retry_all_failed: "var(--accent)",
   blocklist_queue: "var(--warning)",
@@ -198,6 +202,8 @@ export default function AuditPage() {
           <option value="">All Actions</option>
           <option value="approve_request">Approvals</option>
           <option value="deny_request">Denials</option>
+          <option value="cancel_request">Cancellations</option>
+          <option value="cancel_own_request">Cancelled by requester</option>
           <option value="retry_request">Retries</option>
           <option value="update_user">User Updates</option>
           <option value="add_notification">Notifications Added</option>
