@@ -141,6 +141,9 @@ describe("late-arrival sweep", () => {
     expect(result.lateArrivals).toBe(0);
     const after = await prisma.request.findUnique({ where: { id: req.id } });
     expect(after).toEqual(before); // not even updatedAt moves (Tier C reads it)
+    // ...but the dashboard can still tell when it was last looked at.
+    const { lateArrivalLastChecked } = await import("@/lib/status-checker/late-arrivals");
+    expect(lateArrivalLastChecked(req.id)).toBeInstanceOf(Date);
   });
 
   it("skips failures that can't recover: tracker drift and deleted items", async () => {

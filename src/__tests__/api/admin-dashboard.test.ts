@@ -341,4 +341,58 @@ describe("GET /api/admin/dashboard", () => {
     expect(json.pipeline.pending).toHaveLength(1);
     expect(json.pipeline.pending[0].title).toBe("Some Movie");
   });
+
+  it("says when a request was last retried and last checked, including the late-arrival sweep's in-memory check", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    vi.mocked(auth).mockResolvedValue(adminSession as never);
+    await mockDefaults();
+    const { _resetLateArrivalCache } = await import("@/lib/status-checker/late-arrivals");
+    _resetLateArrivalCache();
+
+    const recentFailed = new Date(Date.now() - 2 * 86_400_000);
+    const active = baseRequestRow({
+      id: "req-active",
+      status: "downloading",
+      arrId: 42,
+      lastCheckedAt: new Date("2026-12-22T10:00:00Z"),
+      updatedAt: new Date("2026-12-22T10:00:00Z"),
+    });
+    const failed = baseRequestRow({
+      id: "req-failed",
+      status: "failed",
+      arrId: 43,
+      retryCount: 7,
+      lastCheckedAt: new Date("2026-12-01T10:00:00Z"),
+      updatedAt: recentFailed,
+      events: [
+        { id: "e1", event: "retried", detail: '{"retryCount":7}', createdAt: new Date("2026-12-10T10:00:00Z") },
+        { id: "e2", event: "retry_failed", detail: '{"attempt":1}', createdAt: new Date("2026-12-11T10:00:00Z") },
+      ],
+    });
+    const drifted = baseRequestRow({
+      id: "req-drift",
+      status: "failed",
+      arrId: 44,
+      lastError: "Tracker drift — re-request",
+      updatedAt: recentFailed,
+    });
+    await mockPipeline([], [active], [failed, drifted]);
+
+    const { GET } = await import("@/app/api/admin/dashboard/route");
+    const json = await ((await GET()) as Response).json();
+
+    expect(json.pipeline.active[0]).toMatchObject({
+      lastCheckedAt: "2026-12-22T10:00:00.000Z",
+      checkedEvery: "minute",
+    });
+    const f = json.pipeline.recent.find((r: { id: string }) => r.id === "req-failed");
+    expect(f).toMatchObject({
+      lastRetriedAt: "2026-12-10T10:00:00.000Z",
+      lastAutoRetryAt: "2026-12-11T10:00:00.000Z",
+      lastCheckedAt: "2026-12-01T10:00:00.000Z",
+      checkedEvery: "6h",
+    });
+    expect(json.pipeline.recent.find((r: { id: string }) => r.id === "req-drift").checkedEvery).toBe("never");
+  });
 });
+

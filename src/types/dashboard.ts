@@ -24,7 +24,18 @@ export interface PipelineRequestDTO {
   user: { name: string; avatar: string | null };
   events: PipelineEventDTO[];
   retryCount?: number;
+  /** When an admin last pressed Retry ("retried" event). */
+  lastRetriedAt?: string | null;
   autoRetryCount?: number;
+  /** When the background auto-retry last tried this request. */
+  lastAutoRetryAt?: string | null;
+  /** When Lexarr last asked the *arr about this request: the per-minute
+   *  poll for active ones, the 6-hourly late-arrival sweep for failed and
+   *  stalled ones. Null if it hasn't been checked. */
+  lastCheckedAt?: string | null;
+  /** How often it's checked now: "minute" (active), "6h" (failed/stalled
+   *  that the late-arrival sweep still watches), or "never". */
+  checkedEvery?: "minute" | "6h" | "never";
   lastError?: string | null;
   /** Set when the status checker's per-request check has been throwing since this time; null once a check succeeds. */
   checkFailingSince?: string | null;
