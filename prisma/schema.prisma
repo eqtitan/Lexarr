@@ -41,6 +41,8 @@ model Request {
   arrId           Int?             // ID in the *arr system after submission
   retryCount      Int              @default(0) // Manual admin retries (POST /api/admin/retry) — no hard cap, see services/retry.ts
   autoRetryCount  Int              @default(0) // Silent hourly auto-retries (status-checker.ts Tier A) — capped at MAX_AUTO_RETRIES. Separate from retryCount so a background cron attempt never eats into an admin's manual retry budget.
+  dailyRetryCount Int              @default(0) // Daily automatic retries of a released title that failed (status-checker/daily-retry.ts), capped at DAILY_RETRY_MAX. Separate from retryCount (manual) and autoRetryCount (Tier A).
+  lastDailyRetryAt DateTime?                   // When the daily retry last asked the *arr to search for it.
   lastError       String?          // Last error message from *arr submission
   approvedAt      DateTime?
   availableAt     DateTime?

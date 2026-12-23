@@ -224,3 +224,12 @@ export async function parse(title: string): Promise<RadarrParseResult> {
     `/api/v3/parse?title=${encodeURIComponent(title)}`,
   );
 }
+
+/** Ask Radarr to search its indexers for one movie now (its own search,
+ *  the same as the movie page's Search button). */
+export async function searchMovie(movieId: number): Promise<void> {
+  await api("/api/v3/command", {
+    method: "POST",
+    body: JSON.stringify({ name: "MoviesSearch", movieIds: [movieId] }),
+  });
+}

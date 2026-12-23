@@ -7,7 +7,11 @@ import type { PrismaClient } from "@prisma/client";
 
 useTestDb();
 
-vi.mock("@/lib/arr/radarr", () => ({}));
+const getMovie = vi.fn();
+vi.mock("@/lib/arr/radarr", () => ({
+  getMovie: (...a: unknown[]) => getMovie(...a),
+  getQueue: vi.fn().mockResolvedValue({ records: [] }),
+}));
 vi.mock("@/lib/arr/sonarr", () => ({}));
 vi.mock("@/lib/arr/lidarr", () => ({}));
 vi.mock("@/lib/arr/lazylibrarian", () => ({}));
@@ -76,5 +80,23 @@ describe("retryAllFailed", () => {
     expect(r.tried).toBe(1);
     expect(routeToArr).toHaveBeenCalledTimes(1);
     expect((await prisma.request.findUnique({ where: { id: book.id } }))?.status).toBe("downloading");
+  });
+
+  it("doesn't retry a title that isn't out yet: it shows as waiting and the retry count stays", async () => {
+    getMovie.mockResolvedValue({ hasFile: false, digitalRelease: "2099-05-01T00:00:00Z" });
+    const movie = await prisma.request.create({
+      data: { userId, mediaType: "movie", externalId: `ext-${++n}`, title: "Soon", status: "failed", arrId: 5, lastError: "old" },
+    });
+
+    const r = await retry.retryAllFailed(admin);
+
+    expect(r).toMatchObject({ tried: 1, sent: 0 });
+    expect(r.waiting).toEqual([{ id: movie.id, title: "Soon", message: "Awaiting release: 2099-05-01" }]);
+    expect(routeToArr).not.toHaveBeenCalled();
+    expect(await prisma.request.findUnique({ where: { id: movie.id } })).toMatchObject({
+      status: "approved",
+      lastError: "Awaiting release: 2099-05-01",
+      retryCount: 0,
+    });
   });
 });

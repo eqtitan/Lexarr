@@ -99,6 +99,23 @@ describe("getMediaState — music", () => {
     expect((await getMediaState({ ...base, mediaType: "music", releaseType: "album" })).available).toBe(false);
   });
 
+  it("reports an album that isn't out yet as unreleased, with its date", async () => {
+    vi.mocked(lidarr.getAlbum).mockResolvedValue({
+      releaseDate: "2099-03-07T00:00:00Z",
+      statistics: { percentOfTracks: 0, trackFileCount: 0 },
+    } as never);
+    const s = await getMediaState({ ...base, mediaType: "music", releaseType: "album" });
+    expect(s.unreleased).toEqual({ releaseDate: "2099-03-07" });
+  });
+
+  it("doesn't call a released album unreleased", async () => {
+    vi.mocked(lidarr.getAlbum).mockResolvedValue({
+      releaseDate: "2001-03-07T00:00:00Z",
+      statistics: { percentOfTracks: 0, trackFileCount: 0 },
+    } as never);
+    expect((await getMediaState({ ...base, mediaType: "music", releaseType: "album" })).unreleased).toBeNull();
+  });
+
   it("uses the artist for full-artist requests", async () => {
     vi.mocked(lidarr.getArtist).mockResolvedValue({
       foreignArtistId: "mb-2",
