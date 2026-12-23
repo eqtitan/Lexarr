@@ -20,6 +20,21 @@ class JellyfinRejected extends CredentialsSignin {
   code = JELLYFIN_REJECTED_CODE;
 }
 
+/** `name`, or "name (Jellyfin)", "name (Jellyfin 2)", ... whichever no
+ *  Lexarr account has yet. */
+async function freeUserName(
+  tx: Pick<typeof prisma, "user">,
+  name: string,
+): Promise<string> {
+  const taken = async (n: string) => !!(await tx.user.findFirst({ where: { name: n }, select: { id: true } }));
+  if (!(await taken(name))) return name;
+  for (let i = 1; i < 50; i++) {
+    const candidate = i === 1 ? `${name} (Jellyfin)` : `${name} (Jellyfin ${i})`;
+    if (!(await taken(candidate))) return candidate;
+  }
+  return `${name} (Jellyfin ${Date.now()})`;
+}
+
 // Constant hash to compare against when no user/password row exists, so the
 // "no such user" path takes roughly the same time as a real wrong-password
 // check instead of short-circuiting — closes a username-enumeration timing
@@ -132,6 +147,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
       async authorize(credentials) {
         if (!credentials?.username || !credentials?.password) return null;
+        // AUTH_JELLYFIN_ENABLED=false used to hide only the button: the
+        // provider still signed people in if they posted to it directly.
+        if (env().AUTH_JELLYFIN_ENABLED === "false") {
+          log.warn("auth: Jellyfin sign-in attempted while it's turned off");
+          return null;
+        }
         // Same per-account lockout as Lexarr accounts, kept separately (a
         // "jf:" prefix) so it also protects Jellyfin passwords from being
         // guessed through Lexarr.
@@ -167,16 +188,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         await clearFailures(lockName);
 
         // See the Plex provider above — count() + upsert() must be atomic.
+        // Lexarr names are unique. A Jellyfin name that another Lexarr
+        // account already has (a local "alice", or a Plex "alice") used to
+        // fail the sign-in with a database error. It never takes over that
+        // account: the Jellyfin user gets its own, under a free name.
         const user = await prisma.$transaction(async (tx) => {
+          const existing = await tx.user.findUnique({ where: { jellyfinId: jfUser.jellyfinId } });
+          if (existing) {
+            const nameFree =
+              jfUser.name === existing.name ||
+              !(await tx.user.findFirst({ where: { name: jfUser.name, id: { not: existing.id } }, select: { id: true } }));
+            return tx.user.update({
+              where: { id: existing.id },
+              // Renamed in Jellyfin to a name someone else has: keep the old one.
+              data: { avatar: jfUser.avatar, ...(nameFree ? { name: jfUser.name } : {}) },
+            });
+          }
           const userCount = await tx.user.count({
             where: { id: { not: "system" } },
           });
-          return tx.user.upsert({
-            where: { jellyfinId: jfUser.jellyfinId },
-            update: { name: jfUser.name, avatar: jfUser.avatar },
-            create: {
+          return tx.user.create({
+            data: {
               jellyfinId: jfUser.jellyfinId,
-              name: jfUser.name,
+              name: await freeUserName(tx, jfUser.name),
               avatar: jfUser.avatar,
               role: userCount === 0 ? "admin" : "user",
               autoApprove: userCount === 0,

@@ -7,6 +7,9 @@ import { userFacingError } from "@/lib/user-facing-error";
 import { askArrToSearch } from "./arr-search";
 import { SENT_TO_ARR, inUsedApps, markAvailable, unreleasedMessage } from "./shared";
 
+/** Most release-day searches one cycle asks for. */
+export const RELEASE_HANDOFFS_PER_CYCLE = 3;
+
 /**
  * Step 1 of a cycle: look at every approved or downloading request that
  * reached its *arr and move it on (available, downloading, back to
@@ -23,6 +26,7 @@ export async function pollActiveRequests(now: Date): Promise<number> {
   });
 
   let updated = 0;
+  let handoffs = 0;
 
   for (const req of activeRequests) {
     try {
@@ -116,7 +120,10 @@ export async function pollActiveRequests(now: Date): Promise<number> {
         // has since released but nothing's grabbed it yet -- clearing it
         // lets the normal "Not in queue" warning / Tier B apply instead of
         // leaving it silently suppressed forever.
-        const justReleased = isUnreleased(req.lastError);
+        // Paced: past RELEASE_HANDOFFS_PER_CYCLE, leave the waiting
+        // message for the next cycle (a minute later) to hand on.
+        const justReleased = isUnreleased(req.lastError) && handoffs < RELEASE_HANDOFFS_PER_CYCLE;
+        if (justReleased) handoffs++;
         const cleared = await updateRequestIfStatus(req.id, req.status, {
           lastCheckedAt: now,
           checkFailingSince: req.checkFailingSince ? null : undefined,

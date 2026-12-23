@@ -39,6 +39,36 @@ describe("watchUrl", () => {
     expect(await watchUrl(dune)).toContain("details?id=x");
   });
 
+  it("finds an album by title even when the year on the copy differs", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(items([{ Id: "okc", Name: "OK Computer (Remastered)", ProductionYear: 2017 }]));
+    vi.stubGlobal("fetch", fetchMock);
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    expect(
+      await watchUrl({ mediaType: "music", externalId: "b1392450-e666-3926-a536-22c65f834433", title: "OK Computer", year: "1997" }),
+    ).toContain("details?id=okc");
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("includeItemTypes")).toBe("MusicAlbum");
+  });
+
+  it("looks for books and audiobooks, by title", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(items([{ Id: "bk", Name: "Dune", ProductionYear: 2005 }]));
+    vi.stubGlobal("fetch", fetchMock);
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    expect(await watchUrl({ mediaType: "book", externalId: "OL893415W", title: "Dune", year: "1965" })).toContain("details?id=bk");
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("includeItemTypes")).toBe("Book,AudioBook");
+  });
+
+  it("still needs the year to match for a movie, and gives up when two items match", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(items([{ Id: "x", Name: "Dune", ProductionYear: 1984 }])));
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    expect(await watchUrl(dune)).toContain("search.html");
+    (await import("@/lib/cache")).jellyfinItemCache.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(items([{ Id: "a", Name: "Greatest Hits" }, { Id: "b", Name: "Greatest Hits" }])),
+    );
+    expect(await watchUrl({ mediaType: "music", externalId: "rg", title: "Greatest Hits", year: null })).toContain("search.html");
+  });
+
   it("uses a Jellyfin search without an API key, when nothing matches, or when Jellyfin is down", async () => {
     const { watchUrl } = await import("@/lib/arr/jellyfin");
     const search = "http://jf.test:8096/web/index.html#!/search.html?query=Dune";

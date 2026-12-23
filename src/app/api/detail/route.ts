@@ -1,3 +1,4 @@
+import { log } from "@/lib/log";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/config";
 import { env } from "@/lib/env";
@@ -201,7 +202,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(result || {});
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    // Details stay in the log: the message can hold internal addresses.
+    log.error("detail: lookup failed", { err });
+    return NextResponse.json({ error: "Couldn't load the details. Try again in a moment." }, { status: 500 });
   }
 }

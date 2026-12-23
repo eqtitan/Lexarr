@@ -385,6 +385,21 @@ describe("unreleased movie: message freshness", () => {
     expect(JSON.parse(ev!.detail!)).toEqual({ outcome: "searched" });
   });
 
+  it("paces release-day searches: three a cycle, the rest the next minute", async () => {
+    getMovie.mockImplementation(async (id: number) => ({ hasFile: false, tmdbId: id, status: "released", monitored: true }));
+    for (let i = 0; i < 5; i++) {
+      const r = await makeRequest({ status: "approved", arrId: 100 + i, externalId: String(100 + i) });
+      await prisma.request.update({ where: { id: r.id }, data: { lastError: "Awaiting release: 2026-01-01" } });
+    }
+
+    await checker.checkAndUpdateStatuses();
+    expect(searchMovie).toHaveBeenCalledTimes(3);
+    await checker.checkAndUpdateStatuses();
+    expect(searchMovie).toHaveBeenCalledTimes(5);
+    await checker.checkAndUpdateStatuses();
+    expect(searchMovie).toHaveBeenCalledTimes(5);
+  });
+
   it("doesn't search for a released title its app no longer monitors", async () => {
     getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "released", monitored: false });
     const req = await makeRequest({ status: "approved", arrId: 99 });
