@@ -6,11 +6,23 @@ import { useApi } from "@/lib/use-api";
 
 interface Notification {
   id: string;
+  requestId: string;
+  kind: "available" | "denied" | "failed" | "stalled";
   title: string;
   mediaType: string;
-  posterPath?: string;
-  availableAt: string;
+  posterPath?: string | null;
+  at: string;
+  message: string;
+  href: string;
 }
+
+const KIND_COLOR: Record<Notification["kind"], string> = {
+  available: "var(--success)",
+  denied: "var(--danger)",
+  failed: "var(--danger)",
+  stalled: "var(--warning)",
+};
+
 
 export default function NotificationBell() {
   const { data: session } = useSession();
@@ -64,7 +76,8 @@ export default function NotificationBell() {
     setOpen(!open);
     if (!open) {
       const allIds = notifications.map((n) => n.id);
-      const newSeen = new Set([...seen, ...allIds]);
+      // Keep the newest few hundred so the list can't grow forever.
+      const newSeen = new Set([...seen, ...allIds].slice(-300));
       setSeen(newSeen);
       try {
         localStorage.setItem(
@@ -77,12 +90,6 @@ export default function NotificationBell() {
     }
   }
 
-  const typeLabels: Record<string, string> = {
-    movie: "Movie",
-    tv: "TV Show",
-    music: "Album",
-    book: "Book",
-  };
 
   return (
     <div ref={ref} className="relative">
@@ -145,9 +152,11 @@ export default function NotificationBell() {
           ) : (
             <div className="max-h-64 overflow-y-auto">
               {notifications.map((n) => (
-                <div
+                <a
                   key={n.id}
-                  className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-0"
+                  href={n.href}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3 last:border-0 hover:bg-[var(--card-hover)] focus-visible:bg-[var(--card-hover)] focus-visible:outline-none"
                 >
                   {n.posterPath && (
                     <img
@@ -158,11 +167,11 @@ export default function NotificationBell() {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{n.title}</p>
-                    <p className="text-xs text-[var(--success)]">
-                      {typeLabels[n.mediaType] || n.mediaType} is ready
+                    <p className="text-xs" style={{ color: KIND_COLOR[n.kind] }}>
+                      {n.message}
                     </p>
                   </div>
-                </div>
+                </a>
               ))}
             </div>
           )}
