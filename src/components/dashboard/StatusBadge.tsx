@@ -5,11 +5,11 @@ const statusConfig: Record<
   { bg: string; text: string; label: string }
 > = {
   pending: { bg: "var(--warning)", text: "#000", label: "Pending" },
-  approved: { bg: "var(--accent)", text: "#fff", label: "Approved" },
-  downloading: { bg: "var(--accent)", text: "#fff", label: "Downloading" },
-  available: { bg: "var(--success)", text: "#fff", label: "Available" },
-  denied: { bg: "var(--danger)", text: "#fff", label: "Denied" },
-  failed: { bg: "var(--danger)", text: "#fff", label: "Failed" },
+  approved: { bg: "#4f46e5", text: "#fff", label: "Approved" },
+  downloading: { bg: "#4f46e5", text: "#fff", label: "Downloading" },
+  available: { bg: "var(--success)", text: "#111827", label: "Available" },
+  denied: { bg: "#dc2626", text: "#fff", label: "Denied" },
+  failed: { bg: "#dc2626", text: "#fff", label: "Failed" },
   stalled: { bg: "var(--warning)", text: "#000", label: "Stalled" },
 };
 

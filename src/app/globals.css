@@ -7,7 +7,8 @@
   --card-hover: #16213e;
   --accent: #6366f1;
   --accent-hover: #818cf8;
-  --muted: #6b7280;
+  /* 5.5:1 on --card, so grey notes and dates stay readable (was #6b7280, 3.5:1). */
+  --muted: #8b93a1;
   --border: #2d2d44;
   --success: #22c55e;
   --warning: #f59e0b;

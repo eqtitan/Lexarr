@@ -1,5 +1,6 @@
 "use client";
 
+import { solidBadge } from "@/lib/badge";
 import { useState } from "react";
 import type { PipelineRequestDTO } from "@/types/dashboard";
 import StatusBadge from "./StatusBadge";
@@ -106,10 +107,8 @@ export default function PipelineTable({
                   </p>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span
-                      className="inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
-                      style={{
-                        background: typeColors[req.mediaType] || "var(--muted)",
-                      }}
+                      className="inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                      style={solidBadge(typeColors[req.mediaType] || "var(--muted)")}
                     >
                       {typeLabels[req.mediaType] || req.mediaType}
                     </span>

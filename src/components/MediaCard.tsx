@@ -1,5 +1,6 @@
 "use client";
 
+import { solidBadge } from "@/lib/badge";
 import { useRef, useState } from "react";
 import type { SearchResult, LibraryStatusValue } from "@/types";
 import { playExclusively } from "@/lib/preview-audio";
@@ -166,8 +167,23 @@ export default function MediaCard({
 
   return (
     <div
-      className="group flex min-w-0 gap-4 rounded-xl bg-[var(--card)] p-3 ring-1 ring-[var(--border)] transition-all hover:bg-[var(--card-hover)] hover:ring-[var(--accent)]/30 hover:-translate-y-0.5 transition-transform duration-150"
+      className="group flex min-w-0 gap-4 rounded-xl bg-[var(--card)] p-3 ring-1 ring-[var(--border)] transition-all hover:bg-[var(--card-hover)] hover:ring-[var(--accent)]/30 hover:-translate-y-0.5 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
       onClick={onClick}
+      // Opens the details with the keyboard too (Tab to it, Enter or Space).
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `${result.title}${result.year ? ` (${result.year})` : ""}: details` : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.target !== e.currentTarget) return; // a button inside the card
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
       style={{ cursor: onClick ? "pointer" : undefined }}
     >
       {/* Poster */}
@@ -186,8 +202,8 @@ export default function MediaCard({
         )}
         {/* Media type badge (top-left) */}
         <span
-          className="absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase text-white"
-          style={{ background: typeColors[result.mediaType] }}
+          className="absolute left-1 top-1 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase"
+          style={solidBadge(typeColors[result.mediaType])}
           title={
             result.mediaType === "music" && result.secondaryTypes?.length
               ? result.secondaryTypes.join(" / ")
@@ -217,8 +233,8 @@ export default function MediaCard({
         {/* Library status badge (bottom-right) */}
         {libraryStatus && statusBadge[libraryStatus] && (
           <span
-            className="absolute bottom-1 right-1 rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-            style={{ background: statusBadge[libraryStatus].bg }}
+            className="absolute bottom-1 right-1 rounded px-1.5 py-0.5 text-[10px] font-bold"
+            style={solidBadge(statusBadge[libraryStatus].bg)}
           >
             {statusBadge[libraryStatus].label}
           </span>
@@ -230,7 +246,7 @@ export default function MediaCard({
               type="button"
               onClick={handlePreview}
               disabled={previewState === "loading"}
-              className="absolute bottom-1 left-1 flex h-6 w-6 items-center justify-center rounded-full text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-70"
+              className="absolute bottom-1 left-1 flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md transition-opacity hover:opacity-90 disabled:opacity-70"
               style={{ background: "rgba(0,0,0,0.72)" }}
               title={
                 previewState === "loading"

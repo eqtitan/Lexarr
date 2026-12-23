@@ -18,6 +18,8 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 - **Add Lexarr to your phone's home screen.** Lexarr now has a web app manifest and home-screen icons, so "Add to Home Screen" opens it full-screen like an app, with its own icon and name.
 
 ### Fixed
+- **Easier to read and tap.** Badge labels now meet the usual readability standard (white on amber and green was about 2:1; those badges now use dark text, and red, blue and purple ones a deeper shade), and grey notes and dates are lighter (5.5:1, was 3.5:1). The Watch, music preview, refresh and notification buttons are bigger targets.
+- **Keyboard and screen readers.** Search and home-page cards can be opened with Tab and Enter, the notification bell says "Notifications, 1 new", and the details panel's close button is named. The details panel's Request button is the app's own colour instead of the media type's (a movie's was red, like "Not approved").
 - **The version shows on phones again,** now with the build id beside it (for example "v0.34.0 · 3e73487"), for everyone. Since the phone top bar change it was only in the account menu, so testers couldn't see which build they had. The build id tells apart two builds of the same version.
 - **The top bar fits on a phone.** It was wider than the screen (409px on a 390px phone, 481px for admins), so the browser zoomed the whole page out and the account menu was cut off. On a phone, Search, Requests and Admin now sit in their own row under the logo, and the version number moves into the account menu. Desktop looks the same.
 - **"Requested ✓" is readable.** The button no longer fades to low contrast after a request.
