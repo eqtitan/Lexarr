@@ -2,6 +2,7 @@
  * Request service — business logic for media request creation.
  * Extracted from src/app/api/request/route.ts.
  */
+import { normalizeSeasons, parseSeasons } from "@/lib/seasons";
 import { mediaTypeAvailable } from "@/lib/arr/configured";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
@@ -43,6 +44,8 @@ interface CreateRequestInput {
   qualityProfileId?: number;
   releaseType?: MusicReleaseType;
   bookFormat?: BookFormat;
+  /** TV only: season numbers; unset or empty = the whole series. */
+  seasons?: unknown;
 }
 
 interface ValidationError {
@@ -260,6 +263,9 @@ export async function sendToArrAndUpdateStatus(
       externalId2: opts.artistId,
       title: opts.title,
       qualityProfileId: opts.qualityProfileId,
+      // Read from the row, so an admin approval, a retry and Tier A's
+      // resend all keep the seasons the user asked for.
+      seasons: request.mediaType === "tv" ? parseSeasons(request.seasons) : null,
       releaseType: opts.releaseType,
       bookFormat: opts.bookFormat,
     });
@@ -367,6 +373,10 @@ export async function createRequest(
   } = input;
 
   // Validation
+  const seasons = mediaType === "tv" ? normalizeSeasons(input.seasons) : null;
+  if (seasons === "invalid") {
+    return { ok: false, error: "Seasons must be a list of season numbers", status: 400 };
+  }
   const validationError = validateRequestInput({
     mediaType,
     externalId,
@@ -455,6 +465,7 @@ export async function createRequest(
           source: "lexarr",
           releaseType: releaseType || undefined,
           bookFormat: bookFormat || undefined,
+          seasons: seasons ? JSON.stringify(seasons) : undefined,
         },
       });
     });

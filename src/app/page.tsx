@@ -130,7 +130,7 @@ export default function Home() {
     }));
   }, []);
 
-  const handleDetailRequest = useCallback(async (opts: { qualityProfileId?: number; bookFormat?: "ebook" | "audiobook" }) => {
+  const handleDetailRequest = useCallback(async (opts: { qualityProfileId?: number; bookFormat?: "ebook" | "audiobook"; seasons?: number[] }) => {
     if (!selectedResult) return;
     const target = selectedResult;
     setSelectedResult(null);
@@ -149,6 +149,7 @@ export default function Home() {
           qualityProfileId: opts.qualityProfileId,
           releaseType: target.releaseType,
           bookFormat: opts.bookFormat,
+          seasons: opts.seasons,
         }),
       });
       const data = await res.json().catch(() => ({}));

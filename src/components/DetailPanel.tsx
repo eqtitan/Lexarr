@@ -49,7 +49,7 @@ export default function DetailPanel({
   result: SearchResult;
   libraryStatus?: LibraryStatusValue;
   onClose: () => void;
-  onRequest: (opts: { qualityProfileId?: number; bookFormat?: BookFormat }) => void;
+  onRequest: (opts: { qualityProfileId?: number; bookFormat?: BookFormat; seasons?: number[] }) => void;
 }) {
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(true);
@@ -60,6 +60,8 @@ export default function DetailPanel({
   // Books-only: which format to request. Default ebook; user toggles to
   // audiobook before hitting Request. Not persisted — one-shot choice.
   const [bookFormat, setBookFormat] = useState<BookFormat>("ebook");
+  // TV: null = the whole series (the default, as before), else the seasons picked.
+  const [pickedSeasons, setPickedSeasons] = useState<number[] | null>(null);
 
   const fetchDetail = useCallback(async () => {
     setDetailLoading(true);
@@ -387,6 +389,45 @@ export default function DetailPanel({
 
         {/* Request button footer */}
         <div className="flex-shrink-0 border-t border-[var(--border)] p-4 space-y-3">
+          {result.mediaType === "tv" && typeof detail?.seasons === "number" && detail.seasons > 1 && (
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <span id="season-label" className="text-xs font-medium text-[var(--muted)]">
+                  Seasons
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPickedSeasons(pickedSeasons === null ? [] : null)}
+                  className="text-xs font-medium text-[var(--accent)]"
+                >
+                  {pickedSeasons === null ? "Choose seasons" : "Whole series"}
+                </button>
+              </div>
+              {pickedSeasons === null ? (
+                <p className="text-sm">All {detail.seasons} seasons, and new ones as they come out</p>
+              ) : (
+                <div role="group" aria-labelledby="season-label" className="flex flex-wrap gap-1.5">
+                  {Array.from({ length: detail.seasons }, (_, i) => i + 1).map((n) => {
+                    const on = pickedSeasons.includes(n);
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          setPickedSeasons(on ? pickedSeasons.filter((x) => x !== n) : [...pickedSeasons, n].sort((a, b) => a - b))
+                        }
+                        className="min-h-9 min-w-9 rounded-md px-2 text-sm font-medium ring-1 ring-[var(--border)]"
+                        style={on ? { background: accentColor, color: "white" } : undefined}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           {result.mediaType === "book" && (
             <div>
               <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
@@ -457,12 +498,14 @@ export default function DetailPanel({
               onRequest({
                 qualityProfileId: selectedProfileId,
                 bookFormat: result.mediaType === "book" ? bookFormat : undefined,
+                seasons: result.mediaType === "tv" && pickedSeasons?.length ? pickedSeasons : undefined,
               })
             }
             disabled={
               libraryStatus === "available" ||
               libraryStatus === "monitored" ||
-              libraryStatus === "requested"
+              libraryStatus === "requested" ||
+              (result.mediaType === "tv" && pickedSeasons !== null && pickedSeasons.length === 0)
             }
             className="w-full rounded-xl py-3 text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
             style={solidBadge(

@@ -53,6 +53,7 @@ model Request {
   source          String           @default("lexarr") // "lexarr" | "system"
   releaseType     String?          // music only: "album" | "single" | "ep" | "other" — drives narrow-monitoring for singles/EPs
   bookFormat      String?          // book only: "ebook" | "audiobook" — routes LazyLibrarian to the correct search/download category
+  seasons         String?          // tv only: JSON array of the season numbers asked for ("[1,2]"); null = the whole series (as before)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   events          PipelineEvent[]

@@ -35,6 +35,8 @@ interface RouteInput {
   releaseType?: MusicReleaseType;
   /** Books only — "ebook" (default) or "audiobook". Maps to LL's `type` param. */
   bookFormat?: BookFormat;
+  /** TV only — just these seasons; unset = the whole series. */
+  seasons?: number[] | null;
 }
 
 /**
@@ -56,7 +58,7 @@ export async function routeToArr(input: RouteInput): Promise<RouteResult> {
     }
 
     case "tv": {
-      const result = await sonarr.addSeries(Number(externalId), title, qualityProfileId);
+      const result = await sonarr.addSeries(Number(externalId), title, qualityProfileId, input.seasons);
       return {
         arrId: result.id,
         alreadyExists: result.alreadyExists,

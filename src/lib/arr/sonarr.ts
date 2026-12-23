@@ -87,7 +87,13 @@ async function findSeriesForTmdb(tmdbId: number): Promise<{ tvdbId: number | nul
   return { tvdbId: record?.tvdbId ?? null, record };
 }
 
-export async function addSeries(tmdbId: number, _title: string, qualityProfileId?: number) {
+/**
+ * `seasons`: only these seasons are monitored and searched, and seasons
+ * that come out later aren't added (monitorNewItems "none"). Left out, the
+ * whole series is, as before. A show Sonarr already has is left exactly as
+ * it is either way: its monitoring is the admin's.
+ */
+export async function addSeries(tmdbId: number, _title: string, qualityProfileId?: number, seasons?: number[] | null) {
   // Check if already exists
   const existing = await getSeriesByTmdbId(tmdbId);
   if (existing) {
@@ -124,6 +130,7 @@ export async function addSeries(tmdbId: number, _title: string, qualityProfileId
         qualityProfileId: profileId,
         rootFolderPath: mediaFolder?.path || "/tv",
         monitored: true,
+        ...(seasons?.length ? onlySeasons(seriesData, seasons) : {}),
         addOptions: { searchForMissingEpisodes: true },
       }),
     });
@@ -262,4 +269,16 @@ export async function searchSeries(seriesId: number): Promise<void> {
     method: "POST",
     body: JSON.stringify({ name: "SeriesSearch", seriesId }),
   });
+}
+
+/** The parts of a new series that make Sonarr monitor only `seasons`. */
+export function onlySeasons(
+  seriesData: { seasons?: { seasonNumber: number; monitored?: boolean }[] },
+  seasons: number[],
+): { seasons: { seasonNumber: number; monitored: boolean }[]; monitorNewItems: "none" } {
+  const wanted = new Set(seasons);
+  return {
+    seasons: (seriesData.seasons ?? []).map((s) => ({ ...s, monitored: wanted.has(s.seasonNumber) })),
+    monitorNewItems: "none",
+  };
 }
