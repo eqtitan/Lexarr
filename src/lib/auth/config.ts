@@ -1,12 +1,19 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import { log } from "@/lib/log";
 import { env } from "@/lib/env";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
-import { authenticateJellyfin } from "@/lib/auth/jellyfin";
+import { authenticateJellyfin, JellyfinUnreachableError } from "@/lib/auth/jellyfin";
 import { getPlexUser, isPlexEnabled } from "@/lib/auth/plex";
 import bcrypt from "bcryptjs";
 import { clearFailures, isLockedOut, recordFailure } from "@/lib/login-lockout";
+
+/** Jellyfin sign-in failed because Jellyfin didn't answer. The login page
+ *  reads this code (it goes in the redirect URL, so it says nothing more). */
+export const JELLYFIN_UNREACHABLE_CODE = "jellyfin_unreachable";
+class JellyfinUnreachable extends CredentialsSignin {
+  code = JELLYFIN_UNREACHABLE_CODE;
+}
 
 // Constant hash to compare against when no user/password row exists, so the
 // "no such user" path takes roughly the same time as a real wrong-password
@@ -128,10 +135,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           log.warn("auth: login refused, too many failures for this account", { provider: "jellyfin" });
           return null;
         }
-        const jfUser = await authenticateJellyfin(
-          credentials.username as string,
-          credentials.password as string,
-        );
+        let jfUser: Awaited<ReturnType<typeof authenticateJellyfin>>;
+        try {
+          jfUser = await authenticateJellyfin(
+            credentials.username as string,
+            credentials.password as string,
+          );
+        } catch (err: unknown) {
+          if (err instanceof JellyfinUnreachableError) {
+            log.warn("auth: Jellyfin can't be reached", { err });
+            // Tells the login page to say so, instead of "wrong password".
+            // Not a failed attempt: the lockout counter is left alone.
+            throw new JellyfinUnreachable();
+          }
+          throw err;
+        }
         if (!jfUser) {
           await recordFailure(lockName);
           return null;

@@ -18,6 +18,31 @@ interface AuthConfig {
   registrationOpen: boolean;
 }
 
+const MODE_KEY = "lexarr.loginMode";
+
+/** The tab to open on: the one this browser last picked (Lexarr or
+ *  Jellyfin), else Jellyfin when this install has a Jellyfin server (most
+ *  household members sign in with it), else Lexarr. */
+function initialMode(jellyfinReady: boolean): AuthMode {
+  try {
+    const saved = localStorage.getItem(MODE_KEY);
+    if (saved === "login") return "login";
+    if (saved === "jellyfin" && jellyfinReady) return "jellyfin";
+  } catch {
+    // localStorage unavailable (private mode): fall through
+  }
+  return jellyfinReady ? "jellyfin" : "login";
+}
+
+function rememberMode(m: AuthMode) {
+  if (m === "register") return; // signing up is a one-off
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {
+    // ignore
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>("login");
@@ -37,13 +62,15 @@ export default function LoginPage() {
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
-      .then((c) =>
+      .then((c) => {
+        const jellyfinEnabled = c.jellyfinEnabled !== false;
         setAuthConfig({
           plexEnabled: !!c.plexEnabled,
-          jellyfinEnabled: c.jellyfinEnabled !== false,
+          jellyfinEnabled,
           registrationOpen: c.registrationOpen !== false,
-        }),
-      )
+        });
+        setMode(initialMode(jellyfinEnabled && !!c.jellyfinUrl));
+      })
       .catch(() => {
         // Network failure → fall back to defaults (Plex off, Jellyfin on)
       });
@@ -86,7 +113,13 @@ export default function LoginPage() {
           redirect: false,
         });
         if (result?.error) {
-          setError("Invalid Jellyfin credentials");
+          // Same string as JELLYFIN_UNREACHABLE_CODE in lib/auth/config.ts
+          // (not imported: that module is server-only).
+          setError(
+            result.code === "jellyfin_unreachable"
+              ? "Jellyfin isn't answering right now, so you can't sign in with it. Try again in a minute, or tell your Lexarr admin."
+              : "That Jellyfin name or password didn't work. Use the same ones you use in the Jellyfin app.",
+          );
           return;
         }
         router.push("/");
@@ -202,6 +235,7 @@ export default function LoginPage() {
               onClick={() => {
                 setMode(m);
                 setError("");
+                rememberMode(m);
               }}
               className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 mode === m
