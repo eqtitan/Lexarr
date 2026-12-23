@@ -1,5 +1,6 @@
 "use client";
 
+import { solidBadge } from "@/lib/badge";
 import { useState, useCallback } from "react";
 import { useApi } from "@/lib/use-api";
 import PipelineTimeline from "@/components/dashboard/PipelineTimeline";
@@ -120,7 +121,7 @@ export default function RequestsPage() {
         <h1 className="text-2xl font-bold">Requests</h1>
         <button
           onClick={fetchRequests}
-          className="rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--muted)] ring-1 ring-[var(--border)] transition-colors hover:text-[var(--foreground)] hover:ring-[var(--accent)]/50"
+          className="min-h-9 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--muted)] ring-1 ring-[var(--border)] transition-colors hover:text-[var(--foreground)] hover:ring-[var(--accent)]/50"
           title="Refresh requests"
         >
           <span className="flex items-center gap-1.5">
@@ -204,8 +205,8 @@ export default function RequestsPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-80"
-                  style={{ background: statusColors.available }}
+                  className="flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
+                  style={solidBadge(statusColors.available)}
                   title="Open in Jellyfin"
                 >
                   <svg
@@ -230,10 +231,8 @@ export default function RequestsPage() {
                 </a>
               ) : (
                 <span
-                  className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold text-white"
-                  style={{
-                    background: statusColors[req.status] || "var(--muted)",
-                  }}
+                  className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
+                  style={solidBadge(statusColors[req.status] || "var(--muted)")}
                   title={badge.tooltip}
                 >
                   {badge.label}

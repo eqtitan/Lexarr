@@ -1,5 +1,6 @@
 "use client";
 
+import { solidBadge } from "@/lib/badge";
 import { useEffect, useState, useCallback } from "react";
 import type { SearchResult, LibraryStatusValue, BookFormat } from "@/types";
 
@@ -179,6 +180,7 @@ export default function DetailPanel({
           />
           <button
             onClick={onClose}
+            aria-label="Close"
             className="absolute right-4 top-4 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors"
           >
             <svg
@@ -236,8 +238,8 @@ export default function DetailPanel({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span
-                  className="rounded px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider"
-                  style={{ background: accentColor }}
+                  className="rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                  style={solidBadge(accentColor)}
                 >
                   {detailTypeLabel}
                 </span>
@@ -460,17 +462,18 @@ export default function DetailPanel({
               libraryStatus === "monitored" ||
               libraryStatus === "requested"
             }
-            className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
-            style={{
-              background:
-                libraryStatus === "available"
-                  ? "var(--success)"
-                  : libraryStatus === "monitored"
-                    ? "var(--tv)"
-                    : libraryStatus === "requested"
-                      ? "var(--warning)"
-                      : accentColor,
-            }}
+            className="w-full rounded-xl py-3 text-sm font-semibold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+            style={solidBadge(
+              libraryStatus === "available"
+                ? "var(--success)"
+                : libraryStatus === "monitored"
+                  ? "var(--tv)"
+                  : libraryStatus === "requested"
+                    ? "var(--warning)"
+                    // The app's own colour, not the media type's: red read
+                    // like the "Not approved" badge.
+                    : "var(--accent)",
+            )}
           >
             {libraryStatus === "available"
               ? "Already in Library"

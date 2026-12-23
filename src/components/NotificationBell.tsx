@@ -88,12 +88,14 @@ export default function NotificationBell() {
     <div ref={ref} className="relative">
       <button
         onClick={handleOpen}
+        aria-label={unseen.length > 0 ? `Notifications, ${unseen.length} new` : "Notifications"}
+        aria-expanded={open}
         title={
           isStale
             ? `Notifications may be stale — last updated ${lastSuccessAt ? new Date(lastSuccessAt).toLocaleTimeString() : "never"}`
             : undefined
         }
-        className="relative rounded-lg p-2 transition-colors hover:text-[var(--foreground)]"
+        className="relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:text-[var(--foreground)]"
         style={{
           color: isStale ? "var(--warning)" : "var(--muted)",
           opacity: isStale ? 0.7 : 1,
