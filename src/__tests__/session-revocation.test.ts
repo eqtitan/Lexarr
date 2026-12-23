@@ -20,6 +20,7 @@ vi.mock("next-auth", () => ({
     jwt = config.callbacks.jwt;
     return { handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() };
   },
+  CredentialsSignin: class extends Error {},
 }));
 vi.mock("next-auth/providers/credentials", () => ({
   default: (opts: unknown) => opts,
@@ -27,7 +28,7 @@ vi.mock("next-auth/providers/credentials", () => ({
 vi.mock("@/lib/db", () => ({
   prisma: { user: { findUnique: vi.fn() } },
 }));
-vi.mock("@/lib/auth/jellyfin", () => ({ authenticateJellyfin: vi.fn() }));
+vi.mock("@/lib/auth/jellyfin", () => ({ authenticateJellyfin: vi.fn(), JellyfinUnreachableError: class extends Error {} }));
 vi.mock("@/lib/auth/plex", () => ({ getPlexUser: vi.fn(), isPlexEnabled: vi.fn() }));
 
 beforeAll(async () => {
