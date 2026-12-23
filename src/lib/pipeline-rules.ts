@@ -91,3 +91,16 @@ export function isUnreleased(lastError: string | null | undefined): boolean {
 /** Most daily retries a released title that failed gets
  *  (status-checker/daily-retry.ts). Here so the dashboard can show "n/7". */
 export const DAILY_RETRY_MAX = 7;
+
+/** A show TheTVDB didn't list yet is looked up again once a day for this
+ *  many days (status-checker/tvdb-relookup.ts). Lookups only ask Sonarr
+ *  for the show's record, not to search, so it gets longer than 7. */
+export const TVDB_RELOOKUP_MAX = 30;
+
+/** Written by Sonarr's add when TheTVDB doesn't list the show; older rows
+ *  carry an earlier wording with the same start. */
+export const NOT_ON_TVDB_PREFIX = "Not on TheTVDB yet";
+
+export function isMissingFromTvdb(lastError: string | null | undefined): boolean {
+  return !!lastError && lastError.startsWith(NOT_ON_TVDB_PREFIX);
+}

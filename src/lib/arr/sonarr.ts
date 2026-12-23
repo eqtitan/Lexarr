@@ -49,7 +49,10 @@ export async function getSeriesByTmdbId(tmdbId: number) {
 
 /** Shown when TheTVDB doesn't list the show yet, so Sonarr can't add it. */
 export const NOT_ON_TVDB_MESSAGE =
-  "Not on TheTVDB yet, so Sonarr can't add it — re-request once TheTVDB lists it";
+  "Not on TheTVDB yet, so Sonarr can't add it. Lexarr looks again once a day";
+/** After TVDB_RELOOKUP_MAX days of looking. */
+export const NOT_ON_TVDB_GAVE_UP_MESSAGE =
+  "Not on TheTVDB yet, so Sonarr can't add it. Lexarr looked for a month — re-request once TheTVDB lists it";
 
 /**
  * Find the Sonarr lookup record for a TMDB TV id -- and ONLY that show.
@@ -85,6 +88,12 @@ async function findSeriesForTmdb(tmdbId: number): Promise<{ tvdbId: number | nul
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const record = (results as any[]).find((r) => r.tmdbId === tmdbId) ?? null;
   return { tvdbId: record?.tvdbId ?? null, record };
+}
+
+/** Does TheTVDB (through Sonarr's lookup) list this TMDB show now? Only a
+ *  lookup: nothing is added or searched. */
+export async function isOnTvdb(tmdbId: number): Promise<boolean> {
+  return (await findSeriesForTmdb(tmdbId)).record !== null;
 }
 
 /**
