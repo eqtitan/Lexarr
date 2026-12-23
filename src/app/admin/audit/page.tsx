@@ -20,6 +20,8 @@ const ACTION_LABELS: Record<string, string> = {
   deny_request: "Denied request",
   cancel_request: "Cancelled request",
   cancel_own_request: "Cancelled own request",
+  link_jellyfin: "Linked Jellyfin",
+  unlink_jellyfin: "Unlinked Jellyfin",
   retry_request: "Retried request",
   retry_all_failed: "Retried all failed",
   blocklist_queue: "Blocklisted download",
@@ -37,6 +39,8 @@ const ACTION_COLORS: Record<string, string> = {
   deny_request: "var(--danger)",
   cancel_request: "var(--warning)",
   cancel_own_request: "var(--muted)",
+  link_jellyfin: "var(--tv)",
+  unlink_jellyfin: "var(--muted)",
   retry_request: "var(--accent)",
   retry_all_failed: "var(--accent)",
   blocklist_queue: "var(--warning)",
@@ -204,6 +208,7 @@ export default function AuditPage() {
           <option value="deny_request">Denials</option>
           <option value="cancel_request">Cancellations</option>
           <option value="cancel_own_request">Cancelled by requester</option>
+          <option value="link_jellyfin">Jellyfin linked</option>
           <option value="retry_request">Retries</option>
           <option value="update_user">User Updates</option>
           <option value="add_notification">Notifications Added</option>

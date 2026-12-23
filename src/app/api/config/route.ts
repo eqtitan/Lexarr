@@ -19,6 +19,17 @@ async function registrationOpen(): Promise<boolean> {
   }
 }
 
+/** Does any account sign in with Jellyfin yet? Until one does, the login
+ *  page opens on the Lexarr tab: on an install that started with Lexarr
+ *  passwords, the Jellyfin tab would make everyone a new, empty account. */
+async function jellyfinInUse(): Promise<boolean> {
+  try {
+    return !!(await prisma.user.findFirst({ where: { jellyfinId: { not: null } }, select: { id: true } }));
+  } catch {
+    return true;
+  }
+}
+
 /**
  * Public configuration endpoint.
  * Returns non-sensitive settings needed by the client.
@@ -32,6 +43,7 @@ export async function GET() {
     // Lidarr are each optional); the search bar hides the others.
     mediaTypes: availableMediaTypes(),
     jellyfinEnabled: env().AUTH_JELLYFIN_ENABLED !== "false", // default on
+    jellyfinInUse: await jellyfinInUse(),
     // The login page hides its Register tab when sign-ups are closed.
     registrationOpen: await registrationOpen(),
     // (M2-02) Base URL the Diagnose modal uses for Unraid container deep links.

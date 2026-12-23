@@ -210,6 +210,25 @@ export default function Nav() {
                       </svg>
                       My Requests
                     </Link>
+                    <Link
+                      href="/account"
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-[var(--foreground)] transition-colors hover:bg-[var(--card-hover)]"
+                    >
+                      <svg
+                        className="h-4 w-4 text-[var(--muted)]"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                        />
+                      </svg>
+                      Your account
+                    </Link>
                     <button
                       onClick={() => {
                         setMenuOpen(false);

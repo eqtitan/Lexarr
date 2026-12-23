@@ -21,9 +21,10 @@ interface AuthConfig {
 const MODE_KEY = "lexarr.loginMode";
 
 /** The tab to open on: the one this browser last picked (Lexarr or
- *  Jellyfin), else Jellyfin when this install has a Jellyfin server (most
- *  household members sign in with it), else Lexarr. */
-function initialMode(jellyfinReady: boolean): AuthMode {
+ *  Jellyfin), else Jellyfin when this install has a Jellyfin server that
+ *  some account already signs in with (most household members then do),
+ *  else Lexarr. */
+function initialMode(jellyfinReady: boolean, jellyfinInUse: boolean): AuthMode {
   try {
     const saved = localStorage.getItem(MODE_KEY);
     if (saved === "login") return "login";
@@ -31,7 +32,7 @@ function initialMode(jellyfinReady: boolean): AuthMode {
   } catch {
     // localStorage unavailable (private mode): fall through
   }
-  return jellyfinReady ? "jellyfin" : "login";
+  return jellyfinReady && jellyfinInUse ? "jellyfin" : "login";
 }
 
 function rememberMode(m: AuthMode) {
@@ -69,7 +70,7 @@ export default function LoginPage() {
           jellyfinEnabled,
           registrationOpen: c.registrationOpen !== false,
         });
-        setMode(initialMode(jellyfinEnabled && !!c.jellyfinUrl));
+        setMode(initialMode(jellyfinEnabled && !!c.jellyfinUrl, c.jellyfinInUse !== false));
       })
       .catch(() => {
         // Network failure → fall back to defaults (Plex off, Jellyfin on)
@@ -298,7 +299,7 @@ export default function LoginPage() {
       {mode !== "register" && (
         <p className="mt-4 text-center text-xs text-[var(--muted)]">
           {mode === "jellyfin"
-            ? "Use the same name and password you use for Jellyfin."
+            ? "Use the same name and password you use for Jellyfin. Already have a Lexarr account? Sign in on the Lexarr tab, then link Jellyfin under Your account, so you keep your requests."
             : "Forgot your password? Ask your Lexarr admin to reset it."}
         </p>
       )}
