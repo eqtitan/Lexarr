@@ -38,7 +38,8 @@ const ITEM_TYPES: Partial<Record<string, string>> = {
   movie: "Movie",
   tv: "Series",
   music: "MusicAlbum",
-  book: "Book",
+  // LazyLibrarian sends audiobooks to Jellyfin's AudioBook type.
+  book: "Book,AudioBook",
 };
 
 /** Which ProviderIds key holds a request's externalId. */
@@ -102,16 +103,34 @@ export async function findJellyfinItemId(t: WatchTarget): Promise<string | null>
         return v?.toLowerCase() === want;
       })
     : undefined;
-  let id = byId?.Id ?? null;
-  if (!id) {
-    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const exact = items.filter(
-      (i) => i.Name && norm(i.Name) === norm(t.title) && (!t.year || !i.ProductionYear || String(i.ProductionYear) === t.year),
-    );
-    if (exact.length === 1) id = exact[0].Id;
-  }
+  const id = byId?.Id ?? matchByTitle(items, t);
   itemCache.set(cacheKey, id, id ? undefined : MISS_TTL_MS);
   return id;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** Drops "(Deluxe Edition)", "[Remastered]" and the like. */
+const bare = (s: string) => norm(s.replace(/\s*[([][^)\]]*[)\]]/g, ""));
+
+/**
+ * No id match: one item with the same title. Movies and shows must also
+ * have the same year (remakes). Albums and books needn't: the year
+ * Lexarr has (first release, first edition) is often not the year on the
+ * copy in the library (a remaster, a later printing). If more than one
+ * item matches, the year decides; if that doesn't leave one, no match.
+ */
+function matchByTitle(items: JellyfinItem[], t: WatchTarget): string | null {
+  const strictYear = t.mediaType === "movie" || t.mediaType === "tv";
+  const sameYear = (i: JellyfinItem) => !t.year || !i.ProductionYear || String(i.ProductionYear) === t.year;
+  for (const same of [norm, bare]) {
+    const want = same(t.title);
+    if (!want) continue;
+    let hits = items.filter((i) => i.Name && same(i.Name) === want);
+    if (strictYear || hits.length > 1) hits = hits.filter(sameYear);
+    if (hits.length === 1) return hits[0].Id;
+    if (hits.length > 1) return null;
+  }
+  return null;
 }
 
 /** Where "Watch" should go: the item itself when it can be found, else a search. */
