@@ -38,8 +38,10 @@ const typeLabels: Record<string, string> = {
   book: "Book",
 };
 
-function buildJellyfinLink(jellyfinUrl: string, title: string): string {
-  return `${jellyfinUrl}/web/index.html#!/search.html?query=${encodeURIComponent(title)}`;
+/** Opens the title in Jellyfin (the server finds its page, or falls back
+ *  to a Jellyfin search): src/app/api/watch/[id]/route.ts. */
+function watchLink(requestId: string): string {
+  return `/api/watch/${encodeURIComponent(requestId)}`;
 }
 
 function timeAgo(dateStr: string): string {
@@ -198,7 +200,7 @@ export default function RequestsPage() {
               </div>
               {req.status === "available" && jellyfinUrl ? (
                 <a
-                  href={buildJellyfinLink(jellyfinUrl, req.title)}
+                  href={watchLink(req.id)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}

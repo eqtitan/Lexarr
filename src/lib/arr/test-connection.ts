@@ -69,6 +69,8 @@ export async function testConnection(
   if (!/^https?:\/\/[^\s/]+/i.test(base)) {
     return { ok: false, message: `${label} has no address yet. Enter one, or set the server address.` };
   }
+  // Jellyfin's key is optional; with one, test it too.
+  const jfKey = app === "jellyfin" ? input.apiKey?.trim() || (base === current ? env().JELLYFIN_API_KEY?.trim() ?? "" : "") : "";
   if (keyVar && !key) {
     return {
       ok: false,
@@ -85,6 +87,9 @@ export async function testConnection(
     url = `${base}/api?${new URLSearchParams({ cmd: "getVersion", apikey: key })}`;
   } else if (app === "tmdb") {
     url = `${base}/configuration?${new URLSearchParams({ api_key: key })}`;
+  } else if (jfKey) {
+    url = `${base}/System/Info`;
+    headers["X-Emby-Token"] = jfKey;
   } else {
     url = `${base}/System/Info/Public`;
   }

@@ -42,6 +42,7 @@ export const FIELD_SPECS: Record<AppSettingName, FieldSpec> = {
   LAZYLIBRARIAN_URL: { group: "lazylibrarian", label: "Address", secret: false, port: 5299 },
   LAZYLIBRARIAN_API_KEY: { group: "lazylibrarian", label: "API key", secret: true },
   JELLYFIN_URL: { group: "jellyfin", label: "Address", secret: false, port: 8096 },
+  JELLYFIN_API_KEY: { group: "jellyfin", label: "API key (optional)", secret: true },
 };
 
 const httpUrl = z.string().regex(/^https?:\/\/[^\s/]+\S*$/i);

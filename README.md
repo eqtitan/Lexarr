@@ -290,6 +290,7 @@ Copy `.env.example` to `.env` and fill in your values:
 | `RADARR_URL`, `SONARR_URL`, `LIDARR_URL`, `PROWLARR_URL`, `LAZYLIBRARIAN_URL` | No | The app's own address when it isn't `ARR_HOST` at its standard port, e.g. `http://radarr:7878` or `https://media.lan/sonarr` |
 | `TMDB_API_KEY` | Yes | Free key from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) |
 | `JELLYFIN_URL` | No | Enables Jellyfin login (e.g. `http://192.168.1.100:8096`) |
+| `JELLYFIN_API_KEY` | No | Lets "Watch" open the title itself in Jellyfin instead of a search (Jellyfin Dashboard → API Keys). Can be set in the app. |
 | `PLEX_CLIENT_ID` | No | Defaults to `lexarr`. Enables Plex SSO |
 | `PROWLARR_API_KEY` | No | For future Prowlarr integration |
 | `LAZYLIBRARIAN_API_KEY` | No | For book request routing |
