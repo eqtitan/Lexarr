@@ -60,6 +60,8 @@ const envObject = z.object({
   AUTH_PLEX_ENABLED: z.string().optional(), // "true" to show the Plex login button
   AUTH_JELLYFIN_ENABLED: z.string().optional(), // default on; "false" to hide
   JELLYFIN_URL: z.string().optional(),
+  // Optional: lets "Watch" open the title itself instead of a Jellyfin search.
+  JELLYFIN_API_KEY: z.string().optional(),
   REGISTRATION_OPEN: z.string().optional(),
   // "false" turns off the admin-only "update available" check, which asks
   // GitHub for the latest release once a day (src/lib/update-check.ts).
@@ -154,6 +156,7 @@ export const APP_SETTINGS = [
   "LAZYLIBRARIAN_URL",
   "LAZYLIBRARIAN_API_KEY",
   "JELLYFIN_URL",
+  "JELLYFIN_API_KEY",
 ] as const;
 export type AppSettingName = (typeof APP_SETTINGS)[number];
 const IN_APP = new Set<string>(APP_SETTINGS);

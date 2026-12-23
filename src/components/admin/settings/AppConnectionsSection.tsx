@@ -22,7 +22,7 @@ const GROUPS: { id: AppGroup; title: string; note: string; test?: string }[] = [
     test: "lazylibrarian",
   },
   { id: "prowlarr", title: "Prowlarr", note: "Optional: indexer stats on the dashboard.", test: "prowlarr" },
-  { id: "jellyfin", title: "Jellyfin", note: "Optional: Jellyfin sign-in and Watch links.", test: "jellyfin" },
+  { id: "jellyfin", title: "Jellyfin", note: "Optional: Jellyfin sign-in and Watch links. With an API key (Jellyfin Dashboard → API Keys), Watch opens the title itself.", test: "jellyfin" },
 ];
 
 const input =

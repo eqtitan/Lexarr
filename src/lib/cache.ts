@@ -100,6 +100,10 @@ const shared = globalThis as typeof globalThis & {
 export const discoverCache = (shared.__lexarrDiscoverCache ??= new TTLCache(24 * 60 * 60 * 1000, 10));
 export const discoverFilteredCache = new TTLCache(60 * 1000, 10);
 
+// Request → Jellyfin item id for "Watch" (null = not found; retried after
+// a few minutes). Route only.
+export const jellyfinItemCache = new TTLCache<string | null>(60 * 60 * 1000, 500);
+
 // Chart album → MusicBrainz match (null = MusicBrainz had no match). 7 days:
 // the chart turns over slowly, so the daily refresh is mostly cache hits.
 export const mbMatchCache = (shared.__lexarrMbMatchCache ??= new TTLCache<unknown>(7 * 24 * 60 * 60 * 1000, 500));
