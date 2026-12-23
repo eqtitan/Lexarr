@@ -1,4 +1,5 @@
 import { arrFetch, ARR_TIMEOUT_MS } from "./_fetch";
+import { jellyfinHeaders } from "@/lib/jellyfin-header";
 import { serviceUrls } from "./urls";
 import { env } from "@/lib/env";
 import { jellyfinItemCache as itemCache } from "@/lib/cache";
@@ -85,7 +86,7 @@ export async function findJellyfinItemId(t: WatchTarget): Promise<string | null>
   try {
     const res = await arrFetch<{ Items?: JellyfinItem[] }>("Jellyfin", base(), `/Items?${qs}`, {
       timeoutMs: 8_000,
-      headers: { "X-Emby-Token": key },
+      headers: jellyfinHeaders(key),
     });
     items = Array.isArray(res?.Items) ? res.Items : [];
   } catch {

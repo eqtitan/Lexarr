@@ -113,12 +113,14 @@ export default function LoginPage() {
           redirect: false,
         });
         if (result?.error) {
-          // Same string as JELLYFIN_UNREACHABLE_CODE in lib/auth/config.ts
+          // Same strings as JELLYFIN_UNREACHABLE_CODE / JELLYFIN_REJECTED_CODE in lib/auth/config.ts
           // (not imported: that module is server-only).
           setError(
             result.code === "jellyfin_unreachable"
               ? "Jellyfin isn't answering right now, so you can't sign in with it. Try again in a minute, or tell your Lexarr admin."
-              : "That Jellyfin name or password didn't work. Use the same ones you use in the Jellyfin app.",
+              : result.code === "jellyfin_rejected"
+                ? "Jellyfin turned down Lexarr's sign-in request. Your password may be fine: tell your Lexarr admin, who can check that Lexarr and Jellyfin work together."
+                : "That Jellyfin name or password didn't work. Use the same ones you use in the Jellyfin app.",
           );
           return;
         }
