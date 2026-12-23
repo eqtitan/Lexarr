@@ -32,6 +32,7 @@ import { pollActiveRequests } from "./poll";
 import { flagStalledDownloads, retryUndispatched, failLongStalled, failUncheckable } from "./escalation";
 import { sweepLateArrivals } from "./late-arrivals";
 import { runDailyRetries } from "./daily-retry";
+import { runTvdbRelookups } from "./tvdb-relookup";
 
 export { SENT_TO_ARR, bookStallReason } from "./shared";
 export type { StatusCheckResult } from "./shared";
@@ -75,6 +76,7 @@ async function runStatusCheck(): Promise<StatusCheckResult> {
   const autoFailed = (await failLongStalled(now)) + (await failUncheckable(now));
   const lateArrivals = await sweepLateArrivals(now);
   await runDailyRetries(now);
+  await runTvdbRelookups(now);
   return { updated, autoRetried, autoFailed, lateArrivals };
 }
 
