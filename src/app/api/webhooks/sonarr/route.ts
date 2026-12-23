@@ -38,8 +38,8 @@ export async function POST(req: NextRequest) {
     const updated = await checkSingleRequest("tv", seriesId);
     return NextResponse.json({ ok: true, updated });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
     log.error("webhook.sonarr failed", { err });
-    return NextResponse.json({ error: errMsg }, { status: 500 });
+    // The reason is in Lexarr's log; the caller only needs to know it failed.
+    return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

@@ -116,6 +116,25 @@ describe("POST /api/request (P-07 route-level)", () => {
     expect(json.request.id).toBe("req-1");
   });
 
+  it("gives a user plain words, not the raw *arr error, when the send fails", async () => {
+    const { auth } = await import("@/lib/auth/config");
+    const rl = await import("@/lib/rate-limit");
+    vi.mocked(rl.checkRateLimit).mockResolvedValue({ allowed: true, remaining: 9, resetAt: Date.now() });
+    vi.mocked(rl.getClientIp).mockReturnValue("10.0.0.1");
+    const { createRequest } = await import("@/lib/services/request");
+    const raw = "Radarr /api/v3/movie: 500 <!DOCTYPE html> at http://10.0.0.5:7878";
+    vi.mocked(createRequest).mockResolvedValue({ ok: true, request: { id: "r" } as never, arrError: raw });
+    const { POST } = await import("@/app/api/request/route");
+
+    vi.mocked(auth).mockResolvedValue({ user: { id: "u", role: "user" }, expires: "9999" } as never);
+    const forUser = await (await POST(makeReq(validBody))).json();
+    expect(forUser.arrError).not.toContain("10.0.0.5");
+    expect(forUser.arrError).toMatch(/Radarr had an internal error/);
+
+    vi.mocked(auth).mockResolvedValue({ user: { id: "a", role: "admin" }, expires: "9999" } as never);
+    expect((await (await POST(makeReq(validBody))).json()).arrError).toBe(raw);
+  });
+
   it("returns 409 with the existing request when service reports duplicate", async () => {
     const { auth } = await import("@/lib/auth/config");
     vi.mocked(auth).mockResolvedValue({
