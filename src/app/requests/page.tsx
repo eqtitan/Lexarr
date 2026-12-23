@@ -1,7 +1,7 @@
 "use client";
 
 import { solidBadge } from "@/lib/badge";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { apiSend, useApi } from "@/lib/use-api";
 import PipelineTimeline from "@/components/dashboard/PipelineTimeline";
 import type { PipelineEventDTO } from "@/types/dashboard";
@@ -118,6 +118,19 @@ export default function RequestsPage() {
     [expandedId, timelines],
   );
 
+  // Opened from a notification (/requests?open=<id>): expand that request
+  // and scroll to it, once.
+  const [openedFromLink, setOpenedFromLink] = useState(false);
+  useEffect(() => {
+    if (openedFromLink || requests.length === 0) return;
+    const id = new URLSearchParams(window.location.search).get("open");
+    setOpenedFromLink(true);
+    const req = id ? requests.find((r) => r.id === id) : undefined;
+    if (!req) return;
+    void toggleTimeline(req);
+    requestAnimationFrame(() => document.getElementById(`request-${req.id}`)?.scrollIntoView({ block: "center" }));
+  }, [openedFromLink, requests, toggleTimeline]);
+
   if (loading) {
     return (
       <div className="flex justify-center py-16">
@@ -170,6 +183,7 @@ export default function RequestsPage() {
           return (
             <div
               key={req.id}
+              id={`request-${req.id}`}
               className="overflow-hidden rounded-xl bg-[var(--card)] ring-1 ring-[var(--border)]"
             >
               <button

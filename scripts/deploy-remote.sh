@@ -126,6 +126,17 @@ cmd_wait_healthy() {
   echo "healthy after ${waited}s"
 }
 
+
+# Error lines in a Lexarr container log, read from stdin. Lexarr logs one
+# JSON object per line with the level under "lvl" (src/lib/log.ts); this
+# used to look for "level", so it never matched and the check always
+# passed. Also catches crashes printed outside the logger (an unhandled
+# rejection, a bare TypeError stack), but not a warn or debug line that
+# merely mentions a TypeError, such as a failed outbound fetch.
+log_errors() {
+  grep -E '"(lvl|level)":"(error|fatal)"|^[^{]*([Uu]nhandled|TypeError)' || true
+}
+
 cmd_rehearse() {
   local image=$1 port=$2 name=${3:-$REHEARSE_NAME} keep=${4:-} live before after errors holder providers
   local dir=$REHEARSE_DIR url=${LEXARR_REHEARSE_URL:-http://localhost:$2} source="a copy of the live DB"
@@ -220,9 +231,9 @@ cmd_rehearse() {
     return 1
   fi
   sleep 10 # let the first background status cycle run before reading the log
-  errors=$(docker logs "$name" 2>&1 | grep -ciE '"level":"(error|fatal)"|unhandled|TypeError' || true)
+  errors=$(docker logs "$name" 2>&1 | log_errors | wc -l | tr -d " ")
   if [ "$errors" != 0 ]; then
-    docker logs "$name" 2>&1 | grep -iE '"level":"(error|fatal)"|unhandled|TypeError' | head -5 >&2
+    docker logs "$name" 2>&1 | log_errors | head -5 >&2
     echo "$errors error line(s) in the container log" >&2
     return 1
   fi

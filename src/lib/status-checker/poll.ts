@@ -4,6 +4,7 @@ import { updateRequestIfStatus } from "@/lib/request-transition";
 import { getMediaState } from "@/lib/arr/media-state";
 import { isUnreleased } from "@/lib/pipeline-rules";
 import { userFacingError } from "@/lib/user-facing-error";
+import { askArrToSearch } from "./arr-search";
 import { SENT_TO_ARR, inUsedApps, markAvailable, unreleasedMessage } from "./shared";
 
 /**
@@ -115,11 +116,17 @@ export async function pollActiveRequests(now: Date): Promise<number> {
         // has since released but nothing's grabbed it yet -- clearing it
         // lets the normal "Not in queue" warning / Tier B apply instead of
         // leaving it silently suppressed forever.
-        await updateRequestIfStatus(req.id, req.status, {
+        const justReleased = isUnreleased(req.lastError);
+        const cleared = await updateRequestIfStatus(req.id, req.status, {
           lastCheckedAt: now,
           checkFailingSince: req.checkFailingSince ? null : undefined,
-          lastError: isUnreleased(req.lastError) ? null : undefined,
+          lastError: justReleased ? null : undefined,
         });
+        // Release day: it was waiting and now it's out. Hand it to its app
+        // once, so it searches now rather than whenever a copy shows up in
+        // its feed. Clearing the waiting message above is what makes this
+        // happen only once.
+        if (cleared && justReleased) await releaseHandoff(req);
       }
     } catch (err: unknown) {
       // Do NOT swallow. Surface the error so admins can see why an item is stuck,
@@ -162,4 +169,17 @@ export async function pollActiveRequests(now: Date): Promise<number> {
     }
   }
   return updated;
+}
+
+/** One search request to the title's app on release day. Never throws:
+ *  the app also picks the release up from its own feed. */
+async function releaseHandoff(req: Parameters<typeof askArrToSearch>[0] & { id: string }): Promise<void> {
+  try {
+    const outcome = await askArrToSearch(req);
+    await prisma.pipelineEvent.create({
+      data: { requestId: req.id, event: "release_handoff", detail: JSON.stringify({ outcome }) },
+    });
+  } catch (err: unknown) {
+    log.warn("status-checker: release-day search request failed", { requestId: req.id, err });
+  }
 }

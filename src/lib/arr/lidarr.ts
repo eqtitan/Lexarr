@@ -447,3 +447,11 @@ export async function deleteQueueItem(queueId: number, blocklist = true) {
 export async function getLibrary() {
   return api("/api/v1/artist");
 }
+
+/** Ask Lidarr to search for an artist's missing monitored albums now. */
+export async function triggerArtistSearch(artistId: number): Promise<void> {
+  await api("/api/v1/command", {
+    method: "POST",
+    body: JSON.stringify({ name: "ArtistSearch", artistId }),
+  });
+}

@@ -146,11 +146,19 @@ export async function getMediaState(
           : null;
       const percent = album.statistics?.percentOfTracks ?? 0;
       const available = percent === 100 && (album.statistics?.trackFileCount ?? 0) > 0;
+      // Not out yet (an announced album, a single due next month): waiting,
+      // not stuck, the same as an unreleased movie. Before this, music had
+      // no such check, so pre-release albums stalled and failed.
+      const release = album.releaseDate ? new Date(album.releaseDate) : null;
+      const unreleased: MediaState["unreleased"] =
+        !available && release && !Number.isNaN(release.getTime()) && release > now
+          ? { releaseDate: release.toISOString().split("T")[0] }
+          : null;
       const inQueue =
         checkQueue && !available
           ? queueHas((await lidarr.getQueue())?.records, (r) => r.albumId === arrId)
           : false;
-      return { ...NOTHING, available, percent, inQueue, identityMismatch };
+      return { ...NOTHING, available, percent, inQueue, identityMismatch, unreleased };
     }
     const artist = await lidarr.getArtist(arrId);
     const identityMismatch =

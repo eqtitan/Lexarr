@@ -17,8 +17,10 @@ import type { PrismaClient } from "@prisma/client";
 useTestDb();
 
 const getMovie = vi.fn();
+const searchMovie = vi.fn();
 vi.mock("@/lib/arr/radarr", () => ({
   getMovie: (...a: unknown[]) => getMovie(...a),
+  searchMovie: (...a: unknown[]) => searchMovie(...a),
   getQueue: vi.fn().mockResolvedValue({ records: [] }),
 }));
 vi.mock("@/lib/arr/sonarr", () => ({}));
@@ -367,6 +369,32 @@ describe("unreleased movie: message freshness", () => {
     const updated = await prisma.request.findUnique({ where: { id: req.id } });
     expect(updated?.status).toBe("approved");
     expect(updated?.lastError).toBeNull();
+  });
+
+  it("hands a title to its app once on release day, not on every poll", async () => {
+    getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "released", monitored: true });
+    const req = await makeRequest({ status: "approved", arrId: 99 });
+    await prisma.request.update({ where: { id: req.id }, data: { lastError: "Awaiting release: 2026-01-01" } });
+
+    await checker.checkAndUpdateStatuses();
+    await checker.checkAndUpdateStatuses();
+
+    expect(searchMovie).toHaveBeenCalledTimes(1);
+    expect(searchMovie).toHaveBeenCalledWith(99);
+    const ev = await prisma.pipelineEvent.findFirst({ where: { requestId: req.id, event: "release_handoff" } });
+    expect(JSON.parse(ev!.detail!)).toEqual({ outcome: "searched" });
+  });
+
+  it("doesn't search for a released title its app no longer monitors", async () => {
+    getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "released", monitored: false });
+    const req = await makeRequest({ status: "approved", arrId: 99 });
+    await prisma.request.update({ where: { id: req.id }, data: { lastError: "Awaiting release: 2026-01-01" } });
+
+    await checker.checkAndUpdateStatuses();
+
+    expect(searchMovie).not.toHaveBeenCalled();
+    const ev = await prisma.pipelineEvent.findFirst({ where: { requestId: req.id, event: "release_handoff" } });
+    expect(JSON.parse(ev!.detail!)).toEqual({ outcome: "not_monitored" });
   });
 
   it("leaves a null lastError alone when nothing is unreleased and nothing changed", async () => {

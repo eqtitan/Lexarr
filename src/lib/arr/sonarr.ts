@@ -255,3 +255,11 @@ export async function parse(title: string): Promise<SonarrParseResult> {
     `/api/v3/parse?title=${encodeURIComponent(title)}`,
   );
 }
+
+/** Ask Sonarr to search for a series' missing monitored episodes now. */
+export async function searchSeries(seriesId: number): Promise<void> {
+  await api("/api/v3/command", {
+    method: "POST",
+    body: JSON.stringify({ name: "SeriesSearch", seriesId }),
+  });
+}
