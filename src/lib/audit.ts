@@ -9,6 +9,7 @@ type AuditAction =
   | "approve_request"
   | "deny_request"
   | "cancel_request"
+  | "cancel_own_request"
   | "retry_request"
   | "retry_all_failed"
   | "blocklist_queue"
