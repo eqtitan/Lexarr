@@ -62,12 +62,18 @@ async function failed(data: { lastError?: string; dailyRetryCount?: number; last
   });
 }
 
+/** What one status cycle does: the late-arrival sweep, then the daily retry. */
+async function cycle(now: Date) {
+  await lateArrivals.sweepLateArrivals(now);
+  return dailyRetry.runDailyRetries(now);
+}
+
 describe("daily retry", () => {
   it("asks the app to search, counts it apart from manual retries, keeps updatedAt and stays quiet", async () => {
     const req = await failed();
     const now = new Date();
 
-    await lateArrivals.sweepLateArrivals(now);
+    await cycle(now);
 
     expect(searchMovie).toHaveBeenCalledWith(7);
     const row = await prisma.request.findUnique({ where: { id: req.id } });
@@ -81,26 +87,26 @@ describe("daily retry", () => {
 
   it("waits a day between tries", async () => {
     await failed({ dailyRetryCount: 1, lastDailyRetryAt: new Date(Date.now() - 7 * HOUR) });
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect(searchMovie).not.toHaveBeenCalled();
   });
 
   it("stops after seven tries", async () => {
     await failed({ dailyRetryCount: 7, lastDailyRetryAt: new Date(Date.now() - 48 * HOUR) });
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect(searchMovie).not.toHaveBeenCalled();
   });
 
   it("never retries a failure that can't fix itself", async () => {
     await failed({ lastError: "Tracker drift — please re-request." });
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect(searchMovie).not.toHaveBeenCalled();
   });
 
   it("never retries a title that isn't out yet; the sweep parks it as waiting instead", async () => {
     getMovie.mockResolvedValue({ hasFile: false, monitored: true, digitalRelease: "2099-01-01T00:00:00Z" });
     const req = await failed();
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect(searchMovie).not.toHaveBeenCalled();
     expect(await prisma.request.findUnique({ where: { id: req.id } })).toMatchObject({
       status: "approved",
@@ -112,7 +118,7 @@ describe("daily retry", () => {
   it("says so, once, when the app no longer monitors the title", async () => {
     getMovie.mockResolvedValue({ hasFile: false, monitored: false, status: "released" });
     const req = await failed();
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect(searchMovie).not.toHaveBeenCalled();
     const row = await prisma.request.findUnique({ where: { id: req.id } });
     expect(row?.lastError).toMatch(/Not monitored in Radarr/);
@@ -122,14 +128,14 @@ describe("daily retry", () => {
   it("doesn't spend a try when the app can't be reached", async () => {
     searchMovie.mockRejectedValueOnce(new Error("Radarr down"));
     const req = await failed();
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect((await prisma.request.findUnique({ where: { id: req.id } }))?.dailyRetryCount).toBe(0);
   });
 
   it("does nothing when an admin turns it off", async () => {
     await settings.setDailyRetryEnabled(false);
     await failed();
-    await lateArrivals.sweepLateArrivals(new Date());
+    await cycle(new Date());
     expect(searchMovie).not.toHaveBeenCalled();
     expect(await settings.getDailyRetryEnabled()).toBe(false);
   });
@@ -137,5 +143,33 @@ describe("daily retry", () => {
   it("is on by default", async () => {
     expect(await settings.getDailyRetryEnabled()).toBe(true);
     expect(dailyRetry.DAILY_RETRY_MAX).toBe(7);
+  });
+
+  it("paces a backlog: two searches a cycle, newest failures first, nothing repeated", async () => {
+    const rows = [];
+    for (let i = 0; i < 7; i++) rows.push(await failed());
+    const now = new Date();
+
+    expect(await cycle(now)).toBe(2);
+    expect(searchMovie).toHaveBeenCalledTimes(2);
+    expect(await cycle(new Date(now.getTime() + 60_000))).toBe(2);
+    expect(searchMovie).toHaveBeenCalledTimes(4);
+    for (let i = 0; i < 5; i++) await cycle(new Date(now.getTime() + (i + 2) * 60_000));
+    expect(searchMovie).toHaveBeenCalledTimes(7);
+    const counts = await prisma.request.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: { dailyRetryCount: true } });
+    expect(counts.every((c) => c.dailyRetryCount === 1)).toBe(true);
+  });
+
+  it("leaves failures older than 30 days to the late-arrival sweep", async () => {
+    const r = await failed();
+    await prisma.request.update({ where: { id: r.id }, data: { updatedAt: new Date(Date.now() - 40 * 24 * HOUR) } });
+    await cycle(new Date());
+    expect(searchMovie).not.toHaveBeenCalled();
+  });
+
+  it("waits for the late-arrival check to look at a row first", async () => {
+    await failed();
+    expect(await dailyRetry.runDailyRetries(new Date())).toBe(0);
+    expect(searchMovie).not.toHaveBeenCalled();
   });
 });
