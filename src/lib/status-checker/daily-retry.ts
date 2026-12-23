@@ -17,18 +17,36 @@
  * - Keeps updatedAt, so neither the 120-day late-arrival window nor
  *   any "stalled since" clock moves.
  * - An admin switch (Admin → Settings) turns it off.
+ * - Paced: at most DAILY_RETRY_PER_CYCLE searches per status cycle (one a
+ *   minute), longest-waiting first, so a server with a backlog of failed
+ *   titles (first start after upgrading, every row due at once) asks its
+ *   apps a couple of times a minute rather than all at once.
+ * - Only titles that failed in the last DAILY_RETRY_MAX_AGE_MS: older
+ *   ones stay with the late-arrival sweep, which still notices if they
+ *   turn up.
+ * - Only rows the late-arrival check has looked at since this server
+ *   started, so a title that turned out to be unreleased or already
+ *   downloading has been moved on first.
  */
 import { prisma } from "@/lib/db";
 import { log } from "@/lib/log";
 import { updateRequestIfStatus } from "@/lib/request-transition";
 import { DAILY_RETRY_MAX, isUnreleased } from "@/lib/pipeline-rules";
 import type { Prisma } from "@prisma/client";
+import { getDailyRetryEnabled } from "@/lib/settings";
+import { lateArrivalLastChecked } from "./late-arrivals";
+import { SENT_TO_ARR, inUsedApps } from "./shared";
 import { askArrToSearch, notMonitoredMessage } from "./arr-search";
 
 export { DAILY_RETRY_MAX };
 /** Space between two daily retries. A little under a day, so a sweep
  *  that runs a few minutes early doesn't skip a whole day. */
 export const DAILY_RETRY_SPACING_MS = 23 * 60 * 60 * 1000;
+
+/** Most searches the daily retry asks for in one status cycle (one a minute). */
+export const DAILY_RETRY_PER_CYCLE = 2;
+/** Only titles that failed this recently (updatedAt is kept by the retry). */
+export const DAILY_RETRY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const UNRECOVERABLE_PREFIXES = ["Tracker drift", "Deleted from *arr"];
 
@@ -96,4 +114,41 @@ export async function maybeDailyRetry(requestId: string, now: Date): Promise<boo
     },
   });
   return true;
+}
+
+/**
+ * One status cycle's daily retries: the failed titles that are due,
+ * longest-waiting first, at most DAILY_RETRY_PER_CYCLE. Returns how many
+ * searches it asked for.
+ */
+export async function runDailyRetries(now: Date): Promise<number> {
+  if (!(await getDailyRetryEnabled().catch(() => true))) return 0;
+  const due = await prisma.request.findMany({
+    where: {
+      status: "failed",
+      ...inUsedApps(),
+      dailyRetryCount: { lt: DAILY_RETRY_MAX },
+      updatedAt: { gt: new Date(now.getTime() - DAILY_RETRY_MAX_AGE_MS) },
+      AND: [
+        SENT_TO_ARR,
+        { OR: [{ lastDailyRetryAt: null }, { lastDailyRetryAt: { lt: new Date(now.getTime() - DAILY_RETRY_SPACING_MS) } }] },
+      ],
+    },
+    // Never tried first (nulls sort first ascending in SQLite), then the
+    // one tried longest ago; among never-tried, the newest failure first.
+    orderBy: [{ lastDailyRetryAt: "asc" }, { updatedAt: "desc" }],
+    take: 50,
+    select: { id: true },
+  });
+  let asked = 0;
+  for (const { id } of due) {
+    if (asked >= DAILY_RETRY_PER_CYCLE) break;
+    if (!lateArrivalLastChecked(id)) continue;
+    try {
+      if (await maybeDailyRetry(id, now)) asked++;
+    } catch (err) {
+      log.debug("status-checker: daily retry step failed", { requestId: id, err });
+    }
+  }
+  return asked;
 }
