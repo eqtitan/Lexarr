@@ -10,6 +10,8 @@ type AuditAction =
   | "deny_request"
   | "cancel_request"
   | "cancel_own_request"
+  | "link_jellyfin"
+  | "unlink_jellyfin"
   | "retry_request"
   | "retry_all_failed"
   | "blocklist_queue"

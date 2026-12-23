@@ -43,6 +43,16 @@ describe("GET /api/config", () => {
     expect((await ((await GET()) as Response).json()).mediaTypes).toEqual(["movie", "book"]);
   });
 
+  it("says whether any account signs in with Jellyfin yet (the login page opens on Lexarr until one does)", async () => {
+    const prisma = await testPrisma();
+    const { GET } = await import("@/app/api/config/route");
+    await prisma.user.updateMany({ data: { jellyfinId: null } });
+    expect((await ((await GET()) as Response).json()).jellyfinInUse).toBe(false);
+    const u = await prisma.user.create({ data: { name: "jf-config-test", jellyfinId: "jf-config" } });
+    expect((await ((await GET()) as Response).json()).jellyfinInUse).toBe(true);
+    await prisma.user.delete({ where: { id: u.id } });
+  });
+
   it("reflects JELLYFIN_URL and unraidBaseUrl when set", async () => {
     process.env.JELLYFIN_URL = "http://jellyfin.local:8096";
     process.env.UNRAID_BASE_URL = "http://unraid.local";

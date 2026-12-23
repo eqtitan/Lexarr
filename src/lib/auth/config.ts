@@ -195,8 +195,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.$transaction(async (tx) => {
           const existing = await tx.user.findUnique({ where: { jellyfinId: jfUser.jellyfinId } });
           if (existing) {
+            // A linked Lexarr-password account keeps its name: it's what
+            // that person types on the Lexarr tab.
             const nameFree =
-              jfUser.name === existing.name ||
+              !existing.password &&
+              jfUser.name !== existing.name &&
               !(await tx.user.findFirst({ where: { name: jfUser.name, id: { not: existing.id } }, select: { id: true } }));
             return tx.user.update({
               where: { id: existing.id },
