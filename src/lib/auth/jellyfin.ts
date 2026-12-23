@@ -1,4 +1,5 @@
 import { serviceUrls } from "@/lib/arr/urls";
+import { jellyfinHeaders } from "@/lib/jellyfin-header";
 // JELLYFIN_URL, else ARR_HOST:8096 -- the same address the Jellyfin client uses.
 const jellyfinUrl = () => serviceUrls.jellyfin();
 
@@ -12,10 +13,21 @@ export class JellyfinUnreachableError extends Error {
   }
 }
 
+/** Jellyfin answered but turned the sign-in request itself down (HTTP 400
+ *  and other 4xx besides 401/403): something between Lexarr and this
+ *  Jellyfin version, not the user's password. */
+export class JellyfinRejectedError extends Error {
+  constructor(public readonly status: number) {
+    super(`Jellyfin turned down the sign-in request: HTTP ${status}`);
+    this.name = "JellyfinRejectedError";
+  }
+}
+
 /**
  * Sign in against Jellyfin. Returns the user, or null when Jellyfin says the
- * name or password is wrong. Throws JellyfinUnreachableError when Jellyfin
- * doesn't answer (down, wrong address, 5xx).
+ * name or password is wrong (401/403). Throws JellyfinUnreachableError when
+ * Jellyfin doesn't answer (down, wrong address, 5xx), and
+ * JellyfinRejectedError for any other refusal (a 400 bad request).
  */
 export async function authenticateJellyfin(username: string, password: string) {
   let res: Response;
@@ -24,7 +36,7 @@ export async function authenticateJellyfin(username: string, password: string) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Emby-Authorization": `MediaBrowser Client="Lexarr", Device="Web", DeviceId="lexarr-web", Version="1.0.0"`,
+        ...jellyfinHeaders(),
       },
       body: JSON.stringify({ Username: username, Pw: password }),
       signal: AbortSignal.timeout(10_000),
@@ -34,7 +46,8 @@ export async function authenticateJellyfin(username: string, password: string) {
   }
   if (res.status >= 500) throw new JellyfinUnreachableError(`HTTP ${res.status}`);
 
-  if (!res.ok) return null;
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new JellyfinRejectedError(res.status);
   const data = await res.json();
 
   return {

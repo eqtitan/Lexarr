@@ -3,7 +3,7 @@ import { log } from "@/lib/log";
 import { env } from "@/lib/env";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
-import { authenticateJellyfin, JellyfinUnreachableError } from "@/lib/auth/jellyfin";
+import { authenticateJellyfin, JellyfinRejectedError, JellyfinUnreachableError } from "@/lib/auth/jellyfin";
 import { getPlexUser, isPlexEnabled } from "@/lib/auth/plex";
 import bcrypt from "bcryptjs";
 import { clearFailures, isLockedOut, recordFailure } from "@/lib/login-lockout";
@@ -13,6 +13,11 @@ import { clearFailures, isLockedOut, recordFailure } from "@/lib/login-lockout";
 export const JELLYFIN_UNREACHABLE_CODE = "jellyfin_unreachable";
 class JellyfinUnreachable extends CredentialsSignin {
   code = JELLYFIN_UNREACHABLE_CODE;
+}
+/** Jellyfin answered but refused the request itself (not the password). */
+export const JELLYFIN_REJECTED_CODE = "jellyfin_rejected";
+class JellyfinRejected extends CredentialsSignin {
+  code = JELLYFIN_REJECTED_CODE;
 }
 
 // Constant hash to compare against when no user/password row exists, so the
@@ -147,6 +152,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             // Tells the login page to say so, instead of "wrong password".
             // Not a failed attempt: the lockout counter is left alone.
             throw new JellyfinUnreachable();
+          }
+          if (err instanceof JellyfinRejectedError) {
+            log.error("auth: Jellyfin turned down the sign-in request", { status: err.status });
+            // Not the user's password either: no failed attempt counted.
+            throw new JellyfinRejected();
           }
           throw err;
         }

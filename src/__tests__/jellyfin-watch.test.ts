@@ -27,7 +27,7 @@ describe("watchUrl", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { watchUrl } = await import("@/lib/arr/jellyfin");
     expect(await watchUrl(dune)).toBe("http://jf.test:8096/web/index.html#!/details?id=new");
-    expect(fetchMock.mock.calls[0][1].headers["X-Emby-Token"]).toBe("jf-key-12345678");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toContain('Token="jf-key-12345678"');
     // cached: no second lookup
     await watchUrl(dune);
     expect(fetchMock).toHaveBeenCalledTimes(1);

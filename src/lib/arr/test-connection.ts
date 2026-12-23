@@ -5,6 +5,7 @@
  * Admin-only (the route checks). Never returns the key or the app's
  * response body, only whether it worked and the app's version.
  */
+import { jellyfinHeaders } from "@/lib/jellyfin-header";
 import { env } from "@/lib/env";
 import { serviceUrls } from "@/lib/arr/urls";
 import type { AppGroup } from "@/lib/app-settings";
@@ -89,7 +90,7 @@ export async function testConnection(
     url = `${base}/configuration?${new URLSearchParams({ api_key: key })}`;
   } else if (jfKey) {
     url = `${base}/System/Info`;
-    headers["X-Emby-Token"] = jfKey;
+    Object.assign(headers, jellyfinHeaders(jfKey));
   } else {
     url = `${base}/System/Info/Public`;
   }

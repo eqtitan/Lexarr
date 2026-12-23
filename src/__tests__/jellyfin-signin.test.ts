@@ -64,6 +64,13 @@ describe("Jellyfin provider", () => {
     expect(lockout.recordFailure).not.toHaveBeenCalled();
   });
 
+  it("signals jellyfin_rejected, not a wrong password, when Jellyfin turns the request down", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 400 })));
+    const err = await jellyfin().authorize({ username: "bob", password: "pw" }).catch((e: unknown) => e);
+    expect((err as { code: string }).code).toBe("jellyfin_rejected");
+    expect(lockout.recordFailure).not.toHaveBeenCalled();
+  });
+
   it("counts a wrong password as a failure, as before", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 401 })));
     expect(await jellyfin().authorize({ username: "bob", password: "nope" })).toBeNull();
