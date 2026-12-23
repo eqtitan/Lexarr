@@ -294,11 +294,10 @@ export default function RequestsPage() {
                     {statusHint(req)}
                   </p>
                 )}
-                <div className="mt-2 sm:hidden">{statusEl}</div>
+                {/* Under the title, which gets the full width: beside it, long
+                    titles were cut to a word or two on a phone. */}
+                <div className="mt-2">{statusEl}</div>
               </div>
-              {/* On a phone the badge goes under the title, which gets the full
-                  width; beside it, long titles were cut to a word or two. */}
-              <div className="hidden shrink-0 sm:block">{statusEl}</div>
               <svg
                 className={`h-4 w-4 text-[var(--muted)] transition-transform ${
                   isExpanded ? "rotate-180" : ""
