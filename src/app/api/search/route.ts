@@ -63,22 +63,28 @@ export async function GET(req: NextRequest) {
   }
 
   const searches: Promise<SearchResult[]>[] = [];
+  // Sources that failed, so the page can say so instead of "No results"
+  // (a TMDB outage looked like the title didn't exist).
+  const failedSources: string[] = [];
 
   if (!filter || filter === "movie" || filter === "tv") {
     searches.push(tmdbSearch(query).catch((err: unknown) => {
       log.warn("search: TMDB source failed", { err });
+      failedSources.push("movie and TV");
       return [];
     }));
   }
   if ((!filter || filter === "music") && mediaTypeAvailable("music")) {
     searches.push(musicSearch(query, musicOptions).catch((err: unknown) => {
       log.warn("search: MusicBrainz source failed", { err });
+      failedSources.push("music");
       return [];
     }));
   }
   if (!filter || filter === "book") {
     searches.push(bookSearch(query).catch((err: unknown) => {
       log.warn("search: Open Library source failed", { err });
+      failedSources.push("book");
       return [];
     }));
   }
@@ -110,8 +116,8 @@ export async function GET(req: NextRequest) {
   // second later returns the same empty cached answer without ever
   // hitting the upstream again. Better to let transient failures cost
   // an extra fetch than poison the cache.
-  if (results.length > 0) {
+  if (results.length > 0 && failedSources.length === 0) {
     searchCache.set(cacheKey, results);
   }
-  return NextResponse.json({ results });
+  return NextResponse.json(failedSources.length ? { results, failedSources } : { results });
 }

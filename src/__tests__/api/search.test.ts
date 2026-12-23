@@ -154,6 +154,16 @@ describe("GET /api/search", () => {
     expect(res.status).toBe(200);
     const json = await (res as Response).json();
     expect(json.results).toEqual([]);
+    // ...and says which source failed, so the page doesn't claim "No results".
+    expect(json.failedSources).toEqual(["movie and TV"]);
+  });
+
+  it("names no failed sources when every source answered", async () => {
+    const tmdb = await import("@/lib/search/tmdb");
+    vi.mocked(tmdb.search).mockResolvedValue([]);
+    const { GET } = await import("@/app/api/search/route");
+    const json = await ((await GET(makeReq("http://localhost/api/search?q=matrix&type=movie"))) as Response).json();
+    expect(json.failedSources).toBeUndefined();
   });
 
   it("does not cache empty results", async () => {
