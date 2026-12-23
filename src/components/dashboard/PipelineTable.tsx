@@ -5,6 +5,7 @@ import type { PipelineRequestDTO } from "@/types/dashboard";
 import StatusBadge from "./StatusBadge";
 import ProgressBar from "./ProgressBar";
 import PipelineTimeline from "./PipelineTimeline";
+import { timeAgo } from "@/lib/dashboard/request-times";
 
 const typeColors: Record<string, string> = {
   movie: "var(--movie)",
@@ -12,6 +13,26 @@ const typeColors: Record<string, string> = {
   music: "var(--music)",
   book: "var(--book)",
 };
+
+const CHECK_RHYTHM: Record<string, string> = {
+  minute: "Checked every minute while it's active.",
+  "6h": "Checked every 6 hours in case it turns up late.",
+  never: "Not checked automatically any more. Retry to try again.",
+};
+
+/** "Checked 20m ago" for active, failed and stalled rows; nothing otherwise. */
+function checkedLabel(req: PipelineRequestDTO, now: number): { text: string; title: string } | null {
+  if (!["approved", "downloading", "failed", "stalled"].includes(req.status)) return null;
+  const every = req.checkedEvery ?? "never";
+  const rhythm = CHECK_RHYTHM[every];
+  if (req.lastCheckedAt) {
+    return {
+      text: `Checked ${timeAgo(req.lastCheckedAt, now)}`,
+      title: `${new Date(req.lastCheckedAt).toLocaleString()}. ${rhythm}`,
+    };
+  }
+  return { text: every === "never" ? "Not checked" : "Not checked yet", title: rhythm };
+}
 
 const typeLabels: Record<string, string> = {
   movie: "Movie",
@@ -35,6 +56,8 @@ export default function PipelineTable({
 }: PipelineTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  // Read once per render; the dashboard refreshes its data on a timer.
+  const now = Date.now();
 
   if (requests.length === 0) return null;
 
@@ -63,6 +86,7 @@ export default function PipelineTable({
       <div className="divide-y divide-[var(--border)]">
         {requests.map((req) => {
           const isExpanded = expandedId === req.id;
+          const checked = checkedLabel(req, now);
           const progress = req.queueItem?.progress ?? 0;
           const eta = req.queueItem?.eta;
           const isStuckApproved =
@@ -104,7 +128,7 @@ export default function PipelineTable({
                       </span>
                     )}
                   </p>
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                     <span
                       className="inline-flex rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
                       style={{
@@ -119,17 +143,32 @@ export default function PipelineTable({
                     {(req.retryCount ?? 0) > 0 && (
                       <span
                         className="text-[10px] text-[var(--warning)]"
-                        title="Manual retries have no fixed limit"
+                        title={
+                          req.lastRetriedAt
+                            ? `Last retried ${new Date(req.lastRetriedAt).toLocaleString()}. Manual retries have no fixed limit.`
+                            : "Manual retries have no fixed limit"
+                        }
                       >
                         Retried {req.retryCount}×
+                        {req.lastRetriedAt && ` · last ${timeAgo(req.lastRetriedAt, now)}`}
                       </span>
                     )}
                     {(req.autoRetryCount ?? 0) > 0 && (
                       <span
                         className="text-[10px] text-[var(--muted)]"
-                        title="Automatic background attempts, separate from manual retries"
+                        title={
+                          req.lastAutoRetryAt
+                            ? `Last automatic attempt ${new Date(req.lastAutoRetryAt).toLocaleString()}. Separate from manual retries.`
+                            : "Automatic background attempts, separate from manual retries"
+                        }
                       >
                         auto {req.autoRetryCount}/3
+                        {req.lastAutoRetryAt && ` · ${timeAgo(req.lastAutoRetryAt, now)}`}
+                      </span>
+                    )}
+                    {checked && (
+                      <span className="text-[10px] text-[var(--muted)]" title={checked.title}>
+                        {checked.text}
                       </span>
                     )}
                   </div>

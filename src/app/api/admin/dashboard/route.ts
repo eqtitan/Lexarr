@@ -9,7 +9,9 @@ import * as prowlarr from "@/lib/arr/prowlarr";
 import { computeAnalytics } from "@/lib/dashboard/analytics";
 import { generateWarnings } from "@/lib/dashboard/warnings";
 import { activeServices } from "@/lib/dashboard/services";
-import { arrConfigured } from "@/lib/arr/configured";
+import { arrConfigured, availableMediaTypes } from "@/lib/arr/configured";
+import { lastRetryTimes, laterOf } from "@/lib/dashboard/request-times";
+import { lateArrivalLastChecked, lateArrivalWatched } from "@/lib/status-checker/late-arrivals";
 import { readStackHealth } from "@/lib/stack-health";
 import type {
   DashboardData,
@@ -168,8 +170,29 @@ export async function GET() {
   });
 
   type RequestWithRelations = (typeof pendingRequests)[number];
+  const now = new Date();
+  const usedTypes = availableMediaTypes();
+
+  /** Last check and how often, told truthfully: failed/stalled rows are
+   *  re-checked by the late-arrival sweep, which keeps its times in memory
+   *  (writing the row would move Tier C's "stalled since"), so their DB
+   *  lastCheckedAt can be older than the real last look. */
+  function checkTimes(r: RequestWithRelations): Pick<PipelineRequestDTO, "lastCheckedAt" | "checkedEvery"> {
+    if (r.status === "approved" || r.status === "downloading") {
+      return { lastCheckedAt: r.lastCheckedAt?.toISOString() ?? null, checkedEvery: "minute" };
+    }
+    if (r.status === "failed" || r.status === "stalled") {
+      const last = laterOf(r.lastCheckedAt, lateArrivalLastChecked(r.id));
+      return {
+        lastCheckedAt: last?.toISOString() ?? null,
+        checkedEvery: lateArrivalWatched(r, usedTypes, now) ? "6h" : "never",
+      };
+    }
+    return { lastCheckedAt: r.lastCheckedAt?.toISOString() ?? null, checkedEvery: "never" };
+  }
 
   function toPipelineDTO(r: RequestWithRelations): PipelineRequestDTO {
+    const retries = lastRetryTimes(r.events);
     const dto: PipelineRequestDTO = {
       id: r.id,
       title: r.title,
@@ -189,7 +212,10 @@ export async function GET() {
         createdAt: e.createdAt.toISOString(),
       })),
       retryCount: r.retryCount ?? 0,
+      lastRetriedAt: retries.lastRetriedAt?.toISOString() ?? null,
       autoRetryCount: r.autoRetryCount ?? 0,
+      lastAutoRetryAt: retries.lastAutoRetryAt?.toISOString() ?? null,
+      ...checkTimes(r),
       lastError: r.lastError ?? null,
       checkFailingSince: r.checkFailingSince?.toISOString() ?? null,
       adminNote: r.adminNote ?? null,
