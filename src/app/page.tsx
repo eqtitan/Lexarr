@@ -23,6 +23,10 @@ export default function Home() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  // Why the last search came back short: the whole search failed, or some
+  // sources didn't answer. Shown instead of a bare "No results".
+  const [searchProblem, setSearchProblem] = useState<{ message: string; partial: boolean } | null>(null);
+  const [lastSearch, setLastSearch] = useState<[string, MediaType | null, "album" | "ep" | "single" | null] | null>(null);
   // The category chip picked in the search bar, kept here so the feed shown
   // with an empty search box follows it too (it used to ignore the chips).
   const [category, setCategory] = useState<MediaType | null>(null);
@@ -51,14 +55,29 @@ export default function Home() {
       setLoading(true);
       setSearched(true);
       setLibraryStatuses({});
+      setSearchProblem(null);
+      setLastSearch([query, filter, sub]);
       try {
         const params = new URLSearchParams({ q: query });
         if (filter) params.set("type", filter);
         if (sub) params.set("sub", sub);
         const res = await fetch(`/api/search?${params}`);
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         const searchResults: SearchResult[] = data.results || [];
         setResults(searchResults);
+        if (res.status === 429) {
+          setSearchProblem({ message: "That's a lot of searches in a row. Wait a minute, then try again.", partial: false });
+        } else if (!res.ok) {
+          setSearchProblem({ message: "Search isn't working right now. Try again in a moment.", partial: false });
+        } else if (Array.isArray(data.failedSources) && data.failedSources.length) {
+          const what = (data.failedSources as string[]).join(", ");
+          const lead = `${what[0].toUpperCase()}${what.slice(1)} search isn't answering right now`;
+          setSearchProblem(
+            searchResults.length
+              ? { message: `${lead}, so some results may be missing.`, partial: true }
+              : { message: `${lead}. Try again in a moment.`, partial: false },
+          );
+        }
 
         // Fetch library statuses asynchronously (don't block search rendering)
         if (searchResults.length > 0) {
@@ -66,6 +85,7 @@ export default function Home() {
         }
       } catch {
         setResults([]);
+        setSearchProblem({ message: "Couldn't reach Lexarr. Check your connection and try again.", partial: false });
       } finally {
         setLoading(false);
       }
@@ -208,7 +228,25 @@ export default function Home() {
         </div>
       )}
 
-      {!loading && searched && results.length === 0 && (
+      {!loading && searchProblem && (
+        <div
+          role="status"
+          className={`flex flex-wrap items-center justify-center gap-3 text-center text-sm ${searchProblem.partial ? "py-2 text-[var(--muted)]" : "py-12"}`}
+        >
+          <span>{searchProblem.message}</span>
+          {lastSearch && (
+            <button
+              type="button"
+              onClick={() => void handleSearch(...lastSearch)}
+              className="min-h-9 rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ring-[var(--border)] hover:ring-[var(--accent)]/50"
+            >
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+
+      {!loading && searched && results.length === 0 && !searchProblem && (
         <p className="py-12 text-center text-[var(--muted)]">
           No results found. Try a different search term.
         </p>
