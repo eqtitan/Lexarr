@@ -24,8 +24,31 @@ const UNRECOVERABLE_PREFIXES = ["Tracker drift", "Deleted from *arr"];
 
 /** requestId → when the sweep last checked it. In memory on purpose: a
  *  write to the row would bump updatedAt, which Tier C reads as "stalled
- *  since". A restart just means each row is re-checked once early. */
-const lateArrivalCheckedAt = new Map<string, number>();
+ *  since". A restart just means each row is re-checked once early.
+ *  Kept on globalThis so the admin dashboard's route, which Next.js bundles
+ *  apart from instrumentation.ts (where the poller runs), reads the same map. */
+const CHECKED_KEY = Symbol.for("lexarr.lateArrivalCheckedAt");
+const holder = globalThis as unknown as Record<symbol, Map<string, number> | undefined>;
+const lateArrivalCheckedAt: Map<string, number> = (holder[CHECKED_KEY] ??= new Map<string, number>());
+
+/** When the late-arrival sweep last looked at this request in this process,
+ *  or null if it hasn't since the server started. */
+export function lateArrivalLastChecked(requestId: string): Date | null {
+  const at = lateArrivalCheckedAt.get(requestId);
+  return at === undefined ? null : new Date(at);
+}
+
+/** Will the sweep keep looking at this failed/stalled request? Mirrors the
+ *  sweep's own filter (sent to an app this install uses, inside the window,
+ *  not an unrecoverable failure). */
+export function lateArrivalWatched(
+  req: { mediaType: string; arrId: number | null; externalId2: string | null; lastError: string | null; updatedAt: Date },
+  usedMediaTypes: readonly string[],
+  now: Date,
+): boolean {
+  const sent = req.arrId != null || (req.mediaType === "book" && req.externalId2 != null && req.externalId2 !== "0");
+  return sent && usedMediaTypes.includes(req.mediaType) && lateArrivalEligible(req, now);
+}
 
 /** Test hook: forget when rows were last swept. */
 export function _resetLateArrivalCache(): void {
