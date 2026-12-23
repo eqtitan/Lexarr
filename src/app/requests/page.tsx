@@ -58,6 +58,32 @@ function timeAgo(dateStr: string): string {
   return `${days}d ago`;
 }
 
+const typeIcons: Record<string, string> = { movie: "🎬", tv: "📺", music: "🎵", book: "📚" };
+
+/** The poster, or a tile with the media type's icon when there's none or
+ *  it doesn't load, so every row lines up the same. */
+function RequestPoster({ src, mediaType }: { src?: string | null; mediaType: string }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return (
+      <img
+        src={src}
+        alt=""
+        onError={() => setBroken(true)}
+        className="h-16 w-11 shrink-0 rounded object-cover"
+      />
+    );
+  }
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-16 w-11 shrink-0 items-center justify-center rounded bg-[var(--card-hover)] text-xl"
+    >
+      {typeIcons[mediaType] ?? "•"}
+    </div>
+  );
+}
+
 export default function RequestsPage() {
   const [lastRefresh, setLastRefresh] = useState<number>(Date.now());
   // Auto-refresh every 30 seconds while any request is in an active state.
@@ -180,65 +206,13 @@ export default function RequestsPage() {
           const isProblem = req.status === "stalled" || req.status === "failed";
           const isExpanded = expandedId === req.id;
           const events = timelines[req.id];
-          return (
-            <div
-              key={req.id}
-              id={`request-${req.id}`}
-              className="overflow-hidden rounded-xl bg-[var(--card)] ring-1 ring-[var(--border)]"
-            >
-              <button
-                type="button"
-                onClick={() => toggleTimeline(req)}
-                className="flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-[var(--card-hover)]/50"
-                aria-expanded={isExpanded}
-                aria-controls={`timeline-${req.id}`}
-              >
-              {req.posterPath && (
-                <img
-                  src={req.posterPath}
-                  alt={req.title}
-                  className="h-16 w-11 rounded object-cover"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">
-                  {req.title}
-                  {req.year && (
-                    <span className="ml-1 text-sm text-[var(--muted)]">
-                      ({req.year})
-                    </span>
-                  )}
-                </p>
-                <p className="text-xs text-[var(--muted)]">
-                  {typeLabels[req.mediaType] || req.mediaType} &middot;{" "}
-                  {new Date(req.createdAt).toLocaleDateString()}
-                  {req.status === "downloading" && (
-                    <span className="ml-1 text-[var(--tv)]">
-                      &middot; {timeAgo(req.updatedAt || req.createdAt)}
-                    </span>
-                  )}
-                </p>
-                {(req.status === "denied" || req.status === "cancelled") && (
-                  <p className="mt-1 truncate text-xs text-[var(--muted)]" title={badge.tooltip}>
-                    {badge.tooltip}
-                  </p>
-                )}
-                {statusHint(req) && (
-                  <p
-                    className="mt-1 text-xs text-[var(--muted)]"
-                    title={isProblem && req.lastError ? req.lastError : undefined}
-                  >
-                    {statusHint(req)}
-                  </p>
-                )}
-              </div>
-              {req.status === "available" && jellyfinUrl ? (
+          const statusEl = req.status === "available" && jellyfinUrl ? (
                 <a
                   href={watchLink(req.id)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80"
                   style={solidBadge(statusColors.available)}
                   title="Open in Jellyfin"
                 >
@@ -264,7 +238,7 @@ export default function RequestsPage() {
                 </a>
               ) : (
                 <span
-                  className="shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
+                  className="inline-block shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
                   style={solidBadge(statusColors[req.status] || "var(--muted)")}
                   title={badge.tooltip}
                 >
@@ -273,7 +247,58 @@ export default function RequestsPage() {
                     <span className="ml-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                   )}
                 </span>
-              )}
+              );
+          return (
+            <div
+              key={req.id}
+              id={`request-${req.id}`}
+              className="overflow-hidden rounded-xl bg-[var(--card)] ring-1 ring-[var(--border)]"
+            >
+              <button
+                type="button"
+                onClick={() => toggleTimeline(req)}
+                className="flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-[var(--card-hover)]/50"
+                aria-expanded={isExpanded}
+                aria-controls={`timeline-${req.id}`}
+              >
+              <RequestPoster src={req.posterPath} mediaType={req.mediaType} />
+              <div className="min-w-0 flex-1">
+                {/* Two lines, then cut: one line hid most of a long title on a phone. */}
+                <p className="line-clamp-2 break-words font-medium" title={req.title}>
+                  {req.title}
+                  {req.year && (
+                    <span className="ml-1 text-sm text-[var(--muted)]">
+                      ({req.year})
+                    </span>
+                  )}
+                </p>
+                <p className="text-xs text-[var(--muted)]">
+                  {typeLabels[req.mediaType] || req.mediaType} &middot;{" "}
+                  {new Date(req.createdAt).toLocaleDateString()}
+                  {req.status === "downloading" && (
+                    <span className="ml-1 text-[var(--tv)]">
+                      &middot; {timeAgo(req.updatedAt || req.createdAt)}
+                    </span>
+                  )}
+                </p>
+                {(req.status === "denied" || req.status === "cancelled") && (
+                  <p className="mt-1 line-clamp-2 break-words text-xs text-[var(--muted)]" title={badge.tooltip}>
+                    {badge.tooltip}
+                  </p>
+                )}
+                {statusHint(req) && (
+                  <p
+                    className="mt-1 text-xs text-[var(--muted)]"
+                    title={isProblem && req.lastError ? req.lastError : undefined}
+                  >
+                    {statusHint(req)}
+                  </p>
+                )}
+                <div className="mt-2 sm:hidden">{statusEl}</div>
+              </div>
+              {/* On a phone the badge goes under the title, which gets the full
+                  width; beside it, long titles were cut to a word or two. */}
+              <div className="hidden shrink-0 sm:block">{statusEl}</div>
               <svg
                 className={`h-4 w-4 text-[var(--muted)] transition-transform ${
                   isExpanded ? "rotate-180" : ""

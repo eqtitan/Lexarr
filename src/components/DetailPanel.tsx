@@ -102,9 +102,10 @@ export default function DetailPanel({
         if (res.ok) {
           const profiles: QualityProfile[] = await res.json();
           setQualityProfiles(profiles);
-          if (profiles.length > 0) {
-            setSelectedProfileId(profiles[0].id);
-          }
+          // No default pick: left unset, Radarr/Sonarr get Lexarr's capped
+          // standard profile (lib/arr/radarr.ts pickDefaultProfile). Picking
+          // the first in the list sent "Any" on many installs, which
+          // allows CAM copies and huge remuxes.
         } else {
           setProfileFetchFailed(true);
         }
@@ -427,14 +428,15 @@ export default function DetailPanel({
                 htmlFor="quality-profile"
                 className="mb-1 block text-xs font-medium text-[var(--muted)]"
               >
-                Quality Profile
+                Quality
               </label>
               <select
                 id="quality-profile"
                 value={selectedProfileId ?? ""}
-                onChange={(e) => setSelectedProfileId(Number(e.target.value))}
+                onChange={(e) => setSelectedProfileId(e.target.value ? Number(e.target.value) : undefined)}
                 className="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] outline-none focus:ring-2 focus:ring-[var(--accent)]"
               >
+                <option value="">Standard (recommended)</option>
                 {qualityProfiles.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -447,7 +449,7 @@ export default function DetailPanel({
             qualityProfiles.length === 0 &&
             profileFetchFailed && (
               <p className="text-xs text-[var(--muted)]">
-                Quality profile unavailable — using default
+                Quality: standard
               </p>
             )}
           <button

@@ -50,7 +50,9 @@ export function deriveBadge(req: BadgeRequest): { label: string; tooltip: string
     if (lower.includes("not yet released")) {
       return { label: "Not out yet", tooltip: err };
     }
-    return { label: "Not found", tooltip: err || "Could not be delivered" };
+    // "Couldn't find it", not "Not found": next to the stalled "Not found
+    // yet" the two read as the same thing.
+    return { label: "Couldn't find it", tooltip: err || "Could not be delivered" };
   }
 
   // Closed by an admin: the reason is theirs, not a leftover poller error
