@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/config";
 import { createRequest } from "@/lib/services/request";
+import { userFacingError } from "@/lib/user-facing-error";
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rate-limit";
 import type { MediaType, MusicReleaseType, BookFormat } from "@/types";
 
@@ -90,6 +91,8 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     request: result.request,
-    arrError: result.arrError,
+    // The raw *arr error can hold internal addresses: plain words for
+    // users, the raw text for admins (it's in the log either way).
+    arrError: session.user?.role === "admin" ? result.arrError : userFacingError(result.arrError),
   });
 }

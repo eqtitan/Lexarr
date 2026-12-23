@@ -161,6 +161,8 @@ describe("GET /api/detail", () => {
       makeReq("http://localhost/api/detail?type=movie&id=157336"),
     );
     expect(res.status).toBe(500);
+    // Plain words; the upstream error stays in the log.
+    expect((await res.json()).error).toBe("Couldn't load the details. Try again in a moment.");
   });
 
   it("maps a music release-group detail response", async () => {

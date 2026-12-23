@@ -249,7 +249,8 @@ describe("Webhook routes — event handling (M3)", () => {
       );
       expect(res.status).toBe(500);
       const json = await (res as Response).json();
-      expect(json.error).toBe("db down");
+      // The reason stays in the log, not the response.
+      expect(json.error).toBe("Webhook processing failed");
     });
   });
 
@@ -321,7 +322,8 @@ describe("Webhook routes — event handling (M3)", () => {
       );
       expect(res.status).toBe(500);
       const json = await (res as Response).json();
-      expect(json.error).toBe("timeout");
+      // The reason stays in the log, not the response.
+      expect(json.error).toBe("Webhook processing failed");
     });
   });
 
@@ -393,7 +395,8 @@ describe("Webhook routes — event handling (M3)", () => {
       );
       expect(res.status).toBe(500);
       const json = await (res as Response).json();
-      expect(json.error).toBe("lidarr unreachable");
+      // The reason stays in the log, not the response.
+      expect(json.error).toBe("Webhook processing failed");
     });
   });
 });
