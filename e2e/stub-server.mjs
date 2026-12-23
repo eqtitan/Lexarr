@@ -90,6 +90,10 @@ function tmdb(req, res) {
   if (url.pathname === "/openlibrary/trending/weekly.json") {
     return send(res, 200, { works: [{ key: "/works/OL1STUBW", title: "Stub Trending Book", author_name: ["Stub Author"] }] });
   }
+  // The New Releases show's detail, with seasons for the season picker.
+  if (url.pathname === "/tv/900002") {
+    return send(res, 200, { id: 900002, name: "Stub New Show", overview: "", number_of_seasons: 3, genres: [] });
+  }
   if (url.pathname === `/movie/${DUNE.id}`) {
     return send(res, 200, {
       id: DUNE.id,

@@ -6,6 +6,7 @@ import { apiSend, useApi } from "@/lib/use-api";
 import PipelineTimeline from "@/components/dashboard/PipelineTimeline";
 import type { PipelineEventDTO } from "@/types/dashboard";
 import { deriveBadge, statusHint } from "@/lib/request-badge";
+import { describeSeasons, parseSeasons } from "@/lib/seasons";
 
 interface RequestItem {
   id: string;
@@ -19,6 +20,8 @@ interface RequestItem {
   adminNote?: string | null;
   createdAt: string;
   updatedAt?: string;
+  /** TV: JSON list of the seasons asked for; null = the whole series. */
+  seasons?: string | null;
   /** The owner can cancel it themselves (nothing has reached an app yet). */
   canCancel?: boolean;
 }
@@ -273,7 +276,9 @@ export default function RequestsPage() {
                   )}
                 </p>
                 <p className="text-xs text-[var(--muted)]">
-                  {typeLabels[req.mediaType] || req.mediaType} &middot;{" "}
+                  {typeLabels[req.mediaType] || req.mediaType}
+                  {req.mediaType === "tv" && parseSeasons(req.seasons) && ` (${describeSeasons(parseSeasons(req.seasons)!)})`}{" "}
+                  &middot;{" "}
                   {new Date(req.createdAt).toLocaleDateString()}
                   {req.status === "downloading" && (
                     <span className="ml-1 text-[var(--tv)]">

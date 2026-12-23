@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { mediaType, externalId, title, year, posterUrl, artistId, qualityProfileId, releaseType, bookFormat } = body as {
+  const { mediaType, externalId, title, year, posterUrl, artistId, qualityProfileId, releaseType, bookFormat, seasons } = body as {
     mediaType: MediaType;
     externalId: string;
     title: string;
@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
     qualityProfileId?: number;
     releaseType?: string;
     bookFormat?: string;
+    seasons?: unknown;
   };
 
   const validReleaseType = VALID_RELEASE_TYPES.includes(releaseType as MusicReleaseType)
@@ -74,6 +75,7 @@ export async function POST(req: NextRequest) {
     qualityProfileId,
     releaseType: validReleaseType,
     bookFormat: validBookFormat,
+    seasons,
   });
 
   if (!result.ok) {
