@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MusicRegionsSection from "@/components/admin/settings/MusicRegionsSection";
 import UpdateNoticeSection from "@/components/admin/settings/UpdateNoticeSection";
+import DailyRetrySection from "@/components/admin/settings/DailyRetrySection";
 import AppConnectionsSection from "@/components/admin/settings/AppConnectionsSection";
 import NotificationChannelsSection from "@/components/admin/settings/NotificationChannelsSection";
 
@@ -73,6 +74,7 @@ export default function SettingsPage() {
         <AppConnectionsSection />
       </section>
 
+      <DailyRetrySection />
       <UpdateNoticeSection />
       <MusicRegionsSection />
       <NotificationChannelsSection onError={setActionError} />

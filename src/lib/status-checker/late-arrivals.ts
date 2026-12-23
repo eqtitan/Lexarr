@@ -3,6 +3,8 @@ import { log } from "@/lib/log";
 import { updateRequestIfStatus } from "@/lib/request-transition";
 import { getMediaState } from "@/lib/arr/media-state";
 import type { Prisma } from "@prisma/client";
+import { getDailyRetryEnabled } from "@/lib/settings";
+import { maybeDailyRetry } from "./daily-retry";
 import { SENT_TO_ARR, inUsedApps, LEGACY_NO_SOURCES, bookStallReason, markAvailable, unreleasedMessage } from "./shared";
 
 // ── Late-arrival sweep ──────────────────────────────────────────────────
@@ -66,6 +68,8 @@ export async function sweepLateArrivals(now: Date): Promise<number> {
   });
 
   let recovered = 0;
+  // Read once per sweep. A settings read that fails leaves it on.
+  const dailyRetry = candidates.length > 0 ? await getDailyRetryEnabled().catch(() => true) : false;
   for (const req of candidates) {
     if (!lateArrivalEligible(req, now)) continue;
     const last = lateArrivalCheckedAt.get(req.id);
@@ -73,11 +77,24 @@ export async function sweepLateArrivals(now: Date): Promise<number> {
     lateArrivalCheckedAt.set(req.id, now.getTime());
 
     try {
-      if (await checkLateArrival(req, now)) recovered++;
+      if (await checkLateArrival(req, now)) {
+        recovered++;
+        continue;
+      }
     } catch (err) {
       // A 404 / network error just means "not this time" -- the row stays
       // failed exactly as it was. Debug only: this runs for every candidate.
       log.debug("status-checker: late-arrival check failed", { requestId: req.id, err });
+      continue;
+    }
+    // Still failed after the check (not on disk, not downloading, out
+    // already): ask its app to search again, at most once a day.
+    if (dailyRetry && req.status === "failed") {
+      try {
+        await maybeDailyRetry(req.id, now);
+      } catch (err) {
+        log.debug("status-checker: daily retry step failed", { requestId: req.id, err });
+      }
     }
   }
   return recovered;

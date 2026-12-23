@@ -50,6 +50,9 @@ beforeEach(async () => {
   vi.clearAllMocks();
   radarrQueue.mockResolvedValue({ records: [] });
   checker._resetLateArrivalCache();
+  // The daily retry has its own tests (daily-retry.test.ts); off here so
+  // these count only the late-arrival check's own calls.
+  await (await import("@/lib/settings")).setDailyRetryEnabled(false);
   userId = (await prisma.user.create({ data: { name: "alice" } })).id;
 });
 

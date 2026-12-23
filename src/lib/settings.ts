@@ -117,6 +117,18 @@ export async function setUpdateCheckEnabled(enabled: boolean): Promise<void> {
   await writeRaw("updates.check", enabled === true);
 }
 
+/**
+ * Whether the daily automatic retry of released titles that failed is on
+ * (status-checker/daily-retry.ts). On unless an admin turns it off.
+ */
+export async function getDailyRetryEnabled(): Promise<boolean> {
+  return (await readRaw("pipeline.dailyRetry")) !== false;
+}
+
+export async function setDailyRetryEnabled(enabled: boolean): Promise<void> {
+  await writeRaw("pipeline.dailyRetry", enabled === true);
+}
+
 export type SetupStatus = "pending" | "completed" | "skipped";
 
 /**

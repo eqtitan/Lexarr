@@ -29,6 +29,9 @@ export interface PipelineRequestDTO {
   autoRetryCount?: number;
   /** When the background auto-retry last tried this request. */
   lastAutoRetryAt?: string | null;
+  /** Daily retries of a released title that failed (status-checker/daily-retry.ts). */
+  dailyRetryCount?: number;
+  lastDailyRetryAt?: string | null;
   /** When Lexarr last asked the *arr about this request: the per-minute
    *  poll for active ones, the 6-hourly late-arrival sweep for failed and
    *  stalled ones. Null if it hasn't been checked. */

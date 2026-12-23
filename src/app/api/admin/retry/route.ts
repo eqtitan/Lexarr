@@ -45,8 +45,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await retryRequest(requestId, admin);
-    return NextResponse.json({ success: true });
+    const { waiting } = await retryRequest(requestId, admin);
+    return NextResponse.json({ success: true, waiting });
   } catch (err) {
     if (err instanceof RetryError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

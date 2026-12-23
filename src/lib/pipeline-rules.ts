@@ -87,3 +87,7 @@ export function isUnreleased(lastError: string | null | undefined): boolean {
   if (!lastError) return false;
   return UNRELEASED_ERROR_PREFIXES.some((prefix) => lastError.startsWith(prefix));
 }
+
+/** Most daily retries a released title that failed gets
+ *  (status-checker/daily-retry.ts). Here so the dashboard can show "n/7". */
+export const DAILY_RETRY_MAX = 7;

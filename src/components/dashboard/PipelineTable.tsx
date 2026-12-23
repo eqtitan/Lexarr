@@ -6,6 +6,7 @@ import StatusBadge from "./StatusBadge";
 import ProgressBar from "./ProgressBar";
 import PipelineTimeline from "./PipelineTimeline";
 import { timeAgo } from "@/lib/dashboard/request-times";
+import { DAILY_RETRY_MAX } from "@/lib/pipeline-rules";
 
 const typeColors: Record<string, string> = {
   movie: "var(--movie)",
@@ -164,6 +165,15 @@ export default function PipelineTable({
                       >
                         auto {req.autoRetryCount}/3
                         {req.lastAutoRetryAt && ` · ${timeAgo(req.lastAutoRetryAt, now)}`}
+                      </span>
+                    )}
+                    {(req.dailyRetryCount ?? 0) > 0 && (
+                      <span
+                        className="text-[10px] text-[var(--muted)]"
+                        title="Daily retry: Lexarr asked its app to search for it again, once a day. Separate from manual retries."
+                      >
+                        daily {req.dailyRetryCount}/{DAILY_RETRY_MAX}
+                        {req.lastDailyRetryAt && ` · ${timeAgo(req.lastDailyRetryAt, now)}`}
                       </span>
                     )}
                     {checked && (

@@ -15,12 +15,21 @@
  * restarted a dead *arr) had no way to try again short of cancelling and
  * asking the user to resubmit. The circuit breaker already stops a retry
  * from hammering a genuinely dead service.
+ *
+ * A title that isn't out yet isn't retried: it's parked as waiting for
+ * release (with the date when known) and the retry count is left alone.
+ * Its app grabs it when it comes out, and the status checker hands it to
+ * the app once on release day.
  */
 import { prisma } from "@/lib/db";
 import { notify } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { updateRequestIfStatus } from "@/lib/request-transition";
 import { sendToArrAndUpdateStatus } from "@/lib/services/request";
+import { getMediaState } from "@/lib/arr/media-state";
+import { log } from "@/lib/log";
+import { isUnreleased } from "@/lib/pipeline-rules";
+import { unreleasedMessage } from "@/lib/status-checker/shared";
 import type { BookFormat, MediaType, MusicReleaseType } from "@/types";
 
 const RETRYABLE = ["failed", "stalled", "approved", "downloading"];
@@ -35,10 +44,39 @@ export class RetryError extends Error {
   }
 }
 
+export interface RetryOutcome {
+  /** Set when the title isn't out yet: the waiting message it now shows,
+   *  instead of a retry. */
+  waiting: string | null;
+}
+
+/**
+ * Not out yet? Asks the app (movies, shows, music). Null when it's out,
+ * when the app doesn't say, or when the app can't be reached: then the
+ * retry goes ahead as before.
+ */
+async function waitingForRelease(request: {
+  mediaType: string;
+  arrId: number | null;
+  externalId: string;
+  externalId2: string | null;
+  releaseType: string | null;
+  bookFormat: string | null;
+}): Promise<string | null> {
+  if (!request.arrId || request.mediaType === "book") return null;
+  try {
+    const state = await getMediaState(request);
+    return !state.available && state.unreleased ? unreleasedMessage(state.unreleased) : null;
+  } catch (err: unknown) {
+    log.debug("retry: release check failed, retrying anyway", { err });
+    return null;
+  }
+}
+
 export async function retryRequest(
   requestId: string,
   admin: { id: string; name: string },
-): Promise<void> {
+): Promise<RetryOutcome> {
   const request = await prisma.request.findUnique({
     where: { id: requestId },
     include: { user: { select: { name: true } } },
@@ -52,6 +90,30 @@ export async function retryRequest(
   // it a fresh dispatch instead of leaving the only offered action dead).
   if (!RETRYABLE.includes(request.status)) {
     throw new RetryError(400, `Cannot retry request with status: ${request.status}`);
+  }
+
+  // Not out yet: waiting, not failed. Park it at approved with the
+  // reason (the status checker watches it there) and don't count a retry.
+  const waiting = await waitingForRelease(request);
+  if (waiting) {
+    const parked = await updateRequestIfStatus(requestId, request.status, {
+      status: "approved",
+      lastError: waiting,
+    });
+    if (!parked) {
+      throw new RetryError(409, "Request changed while retrying -- refresh and try again");
+    }
+    if (request.status !== "approved" || !isUnreleased(request.lastError)) {
+      await prisma.pipelineEvent.create({
+        data: {
+          requestId,
+          event: "approved",
+          detail: JSON.stringify({ reason: `unreleased_on_retry_from_${request.status}` }),
+        },
+      });
+    }
+    void logAudit(admin.id, "retry_request", { type: "request", id: requestId }, { waiting });
+    return { waiting };
   }
 
   // Guarded: a concurrent cancel or retry since we read it wins.
@@ -97,6 +159,7 @@ export async function retryRequest(
     user: admin.name,
     detail: `Retry #${attempt}`,
   });
+  return { waiting: null };
 }
 
 /** Most requests one "Retry all failed" press will re-send. */
@@ -105,6 +168,8 @@ export const RETRY_ALL_LIMIT = 25;
 export interface RetryAllResult {
   tried: number;
   sent: number;
+  /** Not out yet: now shown as waiting for release instead of retried. */
+  waiting: { id: string; title: string; message: string }[];
   /** Requests that failed again, with the (raw, admin-only) reason. */
   stillFailing: { id: string; title: string; error: string }[];
   /** Failed requests left for another press because of RETRY_ALL_LIMIT. */
@@ -127,12 +192,13 @@ export async function retryAllFailed(
     take: RETRY_ALL_LIMIT,
     select: { id: true, title: true },
   });
-  const result: RetryAllResult = { tried: 0, sent: 0, stillFailing: [], remaining: 0 };
+  const result: RetryAllResult = { tried: 0, sent: 0, waiting: [], stillFailing: [], remaining: 0 };
   for (const r of failed) {
     result.tried++;
     try {
-      await retryRequest(r.id, admin);
-      result.sent++;
+      const { waiting } = await retryRequest(r.id, admin);
+      if (waiting) result.waiting.push({ id: r.id, title: r.title, message: waiting });
+      else result.sent++;
     } catch (err: unknown) {
       result.stillFailing.push({ id: r.id, title: r.title, error: err instanceof Error ? err.message : String(err) });
     }
@@ -141,6 +207,7 @@ export async function retryAllFailed(
   void logAudit(admin.id, "retry_all_failed", { type: "request", id: mediaType ?? "all" }, {
     tried: result.tried,
     sent: result.sent,
+    waiting: result.waiting.length,
   });
   return result;
 }

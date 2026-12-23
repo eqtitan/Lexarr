@@ -196,12 +196,14 @@ export default function DashboardPage() {
     setRetryAllBusy(true);
     setRetryAllNote(null);
     try {
-      const r = await apiSend<{ tried: number; sent: number; stillFailing: { title: string }[]; remaining: number }>(
+      const r = await apiSend<{ tried: number; sent: number; waiting?: { title: string }[]; stillFailing: { title: string }[]; remaining: number }>(
         "/api/admin/retry",
         "POST",
         { allFailed: true },
       );
       const parts = [`Re-sent ${r.sent} of ${r.tried}.`];
+      if (r.waiting?.length)
+        parts.push(`Not out yet, now waiting for release: ${r.waiting.map((f) => f.title).join(", ")}.`);
       if (r.stillFailing.length) parts.push(`Still failing: ${r.stillFailing.map((f) => f.title).join(", ")}.`);
       if (r.remaining) parts.push(`${r.remaining} more left; press again to continue.`);
       setRetryAllNote(r.tried === 0 ? "Nothing has failed." : parts.join(" "));

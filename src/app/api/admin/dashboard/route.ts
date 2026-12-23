@@ -215,6 +215,8 @@ export async function GET() {
       lastRetriedAt: retries.lastRetriedAt?.toISOString() ?? null,
       autoRetryCount: r.autoRetryCount ?? 0,
       lastAutoRetryAt: retries.lastAutoRetryAt?.toISOString() ?? null,
+      dailyRetryCount: r.dailyRetryCount ?? 0,
+      lastDailyRetryAt: r.lastDailyRetryAt?.toISOString() ?? null,
       ...checkTimes(r),
       lastError: r.lastError ?? null,
       checkFailingSince: r.checkFailingSince?.toISOString() ?? null,
