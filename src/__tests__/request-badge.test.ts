@@ -25,6 +25,11 @@ describe("My Requests badge", () => {
     expect(deriveBadge({ status: "approved", lastError: "Awaiting release: 2026-11-17" }).label).toBe("Not out yet");
   });
 
+  it("tells failed ('Couldn't find it') apart from stalled ('Not found yet')", () => {
+    expect(deriveBadge({ status: "failed", lastError: "No releases found after 60h" }).label).toBe("Couldn't find it");
+    expect(deriveBadge({ status: "stalled", lastError: "No releases found after 12h" }).label).toBe("Not found yet");
+  });
+
   it("uses plain words, not *arr terms", () => {
     expect(deriveBadge({ status: "pending" }).label).toBe("Waiting for approval");
     expect(deriveBadge({ status: "available" }).label).toBe("Ready");
