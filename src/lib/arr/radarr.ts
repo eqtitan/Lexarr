@@ -39,14 +39,12 @@ export async function getMovieByTmdbId(tmdbId: number) {
 /** Get all movies with 60s cache for batch lookups -- same pattern as
  *  sonarr.ts's getAllSeriesCached(), used by library-status.ts's
  *  checkMovies() to avoid one Radarr request per search result. */
-export async function getAllMoviesCached(): Promise<
-  { id: number; tmdbId: number; hasFile: boolean }[]
-> {
+type CachedMovie = { id: number; tmdbId: number; hasFile: boolean; imdbId?: string; title?: string; path?: string };
+
+export async function getAllMoviesCached(): Promise<CachedMovie[]> {
   const cached = libraryCache.get("radarr:movies");
-  if (cached) return cached as { id: number; tmdbId: number; hasFile: boolean }[];
-  const movies: { id: number; tmdbId: number; hasFile: boolean }[] = await api(
-    "/api/v3/movie",
-  );
+  if (cached) return cached as CachedMovie[];
+  const movies: CachedMovie[] = await api("/api/v3/movie");
   libraryCache.set("radarr:movies", movies);
   return movies;
 }

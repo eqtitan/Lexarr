@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth/config";
 import { watchUrl } from "@/lib/arr/jellyfin";
+import { watchTargetFor } from "@/lib/watch-target";
 
 /**
  * "Watch" on an available request: redirects to the title's own page in
@@ -19,10 +20,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const request = await prisma.request.findUnique({
     where: { id },
-    select: { userId: true, mediaType: true, externalId: true, title: true, year: true },
+    select: { userId: true, mediaType: true, externalId: true, title: true, year: true, arrId: true },
   });
   if (!request || (session.user?.role !== "admin" && request.userId !== userId)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  return NextResponse.redirect(await watchUrl(request), 302);
+  return NextResponse.redirect(await watchUrl(await watchTargetFor(request)), 302);
 }

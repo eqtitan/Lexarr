@@ -25,6 +25,10 @@ export interface WatchTarget {
   externalId: string;
   title: string;
   year: string | null;
+  /** What Radarr or Sonarr knows about it, for libraries whose items
+   *  carry no TMDB id (often anime, matched through TheTVDB) or a
+   *  different name: other ids, the app's own title, and its folder. */
+  alt?: { tvdbId?: string; imdbId?: string; title?: string; path?: string };
 }
 
 interface JellyfinItem {
@@ -32,6 +36,7 @@ interface JellyfinItem {
   Name?: string;
   ProductionYear?: number;
   ProviderIds?: Record<string, string>;
+  Path?: string;
 }
 
 const ITEM_TYPES: Partial<Record<string, string>> = {
@@ -63,9 +68,11 @@ export function jellyfinItemUrl(itemId: string): string {
 }
 
 /**
- * Find the Jellyfin item for a request: search by title, then match the
- * TMDB / MusicBrainz id Jellyfin stores (ProviderIds), else a single exact
- * title + year match. Needs JELLYFIN_API_KEY; returns null without one, or
+ * Find the Jellyfin item for a request: search by title (then by Radarr's
+ * or Sonarr's title, if different) and match, in order, the TMDB /
+ * MusicBrainz id Jellyfin stores (ProviderIds), TheTVDB or IMDb ids from
+ * Radarr/Sonarr, the same folder name as Radarr's/Sonarr's, else a single
+ * exact title + year match. Needs JELLYFIN_API_KEY; returns null without one, or
  * when nothing matches, or when Jellyfin can't be reached.
  */
 export async function findJellyfinItemId(t: WatchTarget): Promise<string | null> {
@@ -76,36 +83,68 @@ export async function findJellyfinItemId(t: WatchTarget): Promise<string | null>
   const cached = itemCache.get(cacheKey);
   if (cached !== undefined) return cached;
 
+  let id: string | null = null;
+  const titles = [t.title];
+  if (t.alt?.title && norm(t.alt.title) !== norm(t.title)) titles.push(t.alt.title);
+  for (const searchTerm of titles) {
+    const items = await searchItems(key, searchTerm, type);
+    if (items === null) return null; // Jellyfin unreachable: not cached, try again next time
+    id = matchById(items, t) ?? matchByFolder(items, t) ?? matchByTitle(items, { ...t, title: searchTerm });
+    if (id) break;
+  }
+  itemCache.set(cacheKey, id, id ? undefined : MISS_TTL_MS);
+  return id;
+}
+
+async function searchItems(key: string, searchTerm: string, type: string): Promise<JellyfinItem[] | null> {
   const qs = new URLSearchParams({
-    searchTerm: t.title,
+    searchTerm,
     includeItemTypes: type,
     recursive: "true",
-    fields: "ProviderIds,ProductionYear",
+    fields: "ProviderIds,ProductionYear,Path",
     limit: "25",
   });
-  let items: JellyfinItem[];
   try {
     const res = await arrFetch<{ Items?: JellyfinItem[] }>("Jellyfin", base(), `/Items?${qs}`, {
       timeoutMs: 8_000,
       headers: jellyfinHeaders(key),
     });
-    items = Array.isArray(res?.Items) ? res.Items : [];
+    return Array.isArray(res?.Items) ? res.Items : [];
   } catch {
-    return null; // not cached: try again next time
+    return null;
   }
+}
 
-  const providerKey = PROVIDER_KEY[t.mediaType];
-  const want = t.externalId.toLowerCase();
-  const byId = providerKey
-    ? items.find((i) => {
-        const ids = i.ProviderIds ?? {};
-        const v = Object.entries(ids).find(([k]) => k.toLowerCase() === providerKey.toLowerCase())?.[1];
-        return v?.toLowerCase() === want;
-      })
-    : undefined;
-  const id = byId?.Id ?? matchByTitle(items, t);
-  itemCache.set(cacheKey, id, id ? undefined : MISS_TTL_MS);
-  return id;
+function providerId(i: JellyfinItem, key: string): string | undefined {
+  const ids = i.ProviderIds ?? {};
+  return Object.entries(ids).find(([k]) => k.toLowerCase() === key.toLowerCase())?.[1]?.toLowerCase();
+}
+
+/** The request's own id (TMDB / MusicBrainz), else TheTVDB or IMDb ids
+ *  that Radarr or Sonarr have for it. */
+function matchById(items: JellyfinItem[], t: WatchTarget): string | null {
+  const wanted: [string, string | undefined][] = [
+    [PROVIDER_KEY[t.mediaType] ?? "", t.externalId],
+    ["Tvdb", t.alt?.tvdbId],
+    ["Imdb", t.alt?.imdbId],
+  ];
+  for (const [key, value] of wanted) {
+    if (!key || !value) continue;
+    const hit = items.find((i) => providerId(i, key) === value.toLowerCase());
+    if (hit) return hit.Id;
+  }
+  return null;
+}
+
+const folderName = (p: string) => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
+
+/** The same folder name as Radarr's or Sonarr's (the library is usually
+ *  their folder, mounted elsewhere), when exactly one item has it. */
+function matchByFolder(items: JellyfinItem[], t: WatchTarget): string | null {
+  const want = t.alt?.path ? folderName(t.alt.path).toLowerCase() : "";
+  if (!want) return null;
+  const hits = items.filter((i) => i.Path && folderName(i.Path).toLowerCase() === want);
+  return hits.length === 1 ? hits[0].Id : null;
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
