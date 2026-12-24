@@ -118,4 +118,64 @@ describe("GET /api/watch/[id]", () => {
     vi.doUnmock("@/lib/auth/config");
     vi.doUnmock("@/lib/arr/jellyfin");
   });
+
+  // Anime is often matched through TheTVDB, so the Jellyfin series has no TMDB id.
+  const fma = {
+    mediaType: "tv",
+    externalId: "31911",
+    title: "Fullmetal Alchemist: Brotherhood",
+    year: "2009",
+  };
+
+  it("matches a show by TheTVDB id from Sonarr when Jellyfin has no TMDB id", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () =>
+        items([
+          { Id: "fma03", Name: "Fullmetal Alchemist", ProductionYear: 2003, ProviderIds: { Tvdb: "75579" } },
+          { Id: "fmab", Name: "Fullmetal Alchemist: Brotherhood", ProductionYear: 2010, ProviderIds: { Tvdb: "85249" } },
+        ]),
+      ),
+    );
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    // Year differs (TMDB 2009, Jellyfin 2010), so title + year alone wouldn't match.
+    expect(await watchUrl(fma)).toContain("search.html");
+    (await import("@/lib/cache")).jellyfinItemCache.clear();
+    expect(await watchUrl({ ...fma, alt: { tvdbId: "85249" } })).toContain("details?id=fmab");
+  });
+
+  it("matches by Sonarr's folder name when the item has no ids at all", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        items([{ Id: "fmab", Name: "Hagane no Renkinjutsushi", Path: "/data/tv/Fullmetal Alchemist - Brotherhood (2009)" }]),
+      ),
+    );
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    expect(
+      await watchUrl({ ...fma, alt: { path: "/tv/Fullmetal Alchemist - Brotherhood (2009)/" } }),
+    ).toContain("details?id=fmab");
+  });
+
+  it("searches again under Sonarr's title when the first search finds nothing", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(items([]))
+      .mockResolvedValueOnce(items([{ Id: "fmab", Name: "Fullmetal Alchemist Brotherhood", ProductionYear: 2009 }]));
+    vi.stubGlobal("fetch", fetchMock);
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    expect(await watchUrl({ ...fma, title: "鋼の錬金術師", alt: { title: "Fullmetal Alchemist Brotherhood" } })).toContain(
+      "details?id=fmab",
+    );
+    expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get("searchTerm")).toBe("Fullmetal Alchemist Brotherhood");
+  });
+
+  it("matches a movie by its IMDb id from Radarr", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(items([{ Id: "d", Name: "Dune: Part One", ProductionYear: 2021, ProviderIds: { Imdb: "tt1160419" } }])),
+    );
+    const { watchUrl } = await import("@/lib/arr/jellyfin");
+    expect(await watchUrl({ ...dune, alt: { imdbId: "tt1160419" } })).toContain("details?id=d");
+  });
 });

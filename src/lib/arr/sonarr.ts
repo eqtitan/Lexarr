@@ -30,7 +30,14 @@ export async function lookup(term: string) {
 
 import { libraryCache } from "@/lib/cache";
 
-type CachedSeries = { id: number; tmdbId: number; tvdbId?: number };
+type CachedSeries = {
+  id: number;
+  tmdbId: number;
+  tvdbId?: number;
+  imdbId?: string;
+  title?: string;
+  path?: string;
+};
 
 /** Get all series with 60s cache for batch lookups */
 export async function getAllSeriesCached(): Promise<CachedSeries[]> {
