@@ -99,9 +99,10 @@ be reverted against an older app version. Rollback procedure:
 # 1. Stop the new version
 docker stop lexarr
 
-# 2. Put the pre-upgrade backup back (this replaces the current data)
+# 2. Put the pre-upgrade backup back (the current files are kept in
+#    the volume's replaced/ folder; delete it once all is well)
 docker run --rm --volumes-from lexarr -v "$PWD":/backup alpine \
-  sh -c 'tar tzf /backup/lexarr-YYYY-MM-DD.tgz >/dev/null && rm -f /app/data/lexarr.db* && tar xzf /backup/lexarr-YYYY-MM-DD.tgz -C /app/data'
+  sh -c 'tar tzf /backup/lexarr-YYYY-MM-DD.tgz >/dev/null && mkdir -p /app/data/replaced && mv /app/data/lexarr.db* /app/data/replaced/ && tar xzf /backup/lexarr-YYYY-MM-DD.tgz -C /app/data'
 
 # 3. Go back to the old version: set the old tag in docker-compose.yml
 #    (image: ghcr.io/eqtitan/lexarr:0.X.Y), or for a source install:
