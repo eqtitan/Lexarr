@@ -9,16 +9,17 @@ minor upgrade will be safe by contract.
 ## TL;DR
 
 ```bash
-# 1. Back up the DB (hot — no downtime required)
-docker exec lexarr sh -c 'sqlite3 /app/data/lexarr.db ".backup /app/data/lexarr.db.bak"'
-docker cp lexarr:/app/data/lexarr.db.bak ./lexarr-$(date +%F).db.bak
+# 1. Stop Lexarr and back up its data (a few seconds)
+docker stop lexarr
+docker run --rm --volumes-from lexarr -v "$PWD":/backup alpine \
+  tar czf /backup/lexarr-$(date +%F).tgz -C /app/data .
 
 # 2. Pull the new version (docker-compose example)
 docker compose pull              # when using an image tag
 # -- OR --
 git pull && docker compose build # when building from source
 
-# 3. Restart — Prisma migrations run automatically on boot
+# 3. Start — Prisma migrations run automatically on boot
 docker compose up -d
 
 # 4. Verify
@@ -40,16 +41,17 @@ No pending migrations to apply.
 
 ### Before every minor upgrade
 
-Manual `.backup` is the minimum safe step:
+Copy the data folder while Lexarr is stopped, so nothing is being written:
 
 ```bash
-# Produces a consistent snapshot without stopping the container
-docker exec lexarr sh -c \
-  'sqlite3 /app/data/lexarr.db ".backup /app/data/lexarr.db.bak"'
-
-# Copy it out of the container so the next restart can't clobber it
-docker cp lexarr:/app/data/lexarr.db.bak ./lexarr-$(date +%F).db.bak
+docker stop lexarr
+docker run --rm --volumes-from lexarr -v "$PWD":/backup alpine \
+  tar czf /backup/lexarr-$(date +%F).tgz -C /app/data .
 ```
+
+This leaves `lexarr-<date>.tgz` in the current directory. It works whatever
+your volume is called. The image has no `sqlite3` command, so
+`docker exec lexarr sqlite3 ...` doesn't work.
 
 ### Nightly on Unraid
 
@@ -95,15 +97,15 @@ be reverted against an older app version. Rollback procedure:
 
 ```bash
 # 1. Stop the new version
-docker compose stop lexarr
+docker stop lexarr
 
-# 2. Restore the DB from the pre-upgrade backup
-docker run --rm -v lexarr-data:/data alpine \
-  sh -c 'cp /backup/lexarr-*.db.bak /data/lexarr.db'
-# (adjust the -v mount to point at your backup directory)
+# 2. Put the pre-upgrade backup back (this replaces the current data)
+docker run --rm --volumes-from lexarr -v "$PWD":/backup alpine \
+  sh -c 'tar tzf /backup/lexarr-YYYY-MM-DD.tgz >/dev/null && rm -f /app/data/lexarr.db* && tar xzf /backup/lexarr-YYYY-MM-DD.tgz -C /app/data'
 
-# 3. Check out the old version (source install) or re-pull the old image
-git checkout v0.X.Y    # OR: docker compose pull lexarr:0.X.Y
+# 3. Go back to the old version: set the old tag in docker-compose.yml
+#    (image: ghcr.io/eqtitan/lexarr:0.X.Y), or for a source install:
+git checkout v0.X.Y && docker compose build
 
 # 4. Start
 docker compose up -d
@@ -118,6 +120,15 @@ goes first.
 
 Additive migrations only so far. Specific notes will be appended here
 when a release needs extra attention.
+
+### 0.34.0 → 0.35.0 (2026-12-24)
+
+- Two additive migrations on `Request`: `dailyRetryCount` and
+  `lastDailyRetryAt` (`20261223030000_add_request_daily_retry`), and
+  `seasons` (`20261223040000_add_request_seasons`). Prisma applies them
+  automatically; existing requests keep their settings.
+- The database layer moved from Prisma 5 to 7. Dates are stored the same
+  way as before, and `DATABASE_URL` and the rest of `.env` work unchanged.
 
 ### 0.8.0 → 0.9.0 (2026-04-17)
 

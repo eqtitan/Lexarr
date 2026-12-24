@@ -122,7 +122,7 @@ sed -i 's|^    build: \.$|    image: ghcr.io/eqtitan/lexarr:latest|' docker-comp
 ```
 
 (On a Mac, use `sed -i ''` or change the `build: .` line by hand.) To pin
-a release instead of `latest`, use a version tag such as `:0.34.0`. The
+a release instead of `latest`, use a version tag such as `:0.35.0`. The
 image is `linux/amd64`.
 
 Would rather build it yourself? Clone the repo instead and leave

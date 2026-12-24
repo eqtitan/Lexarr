@@ -10,8 +10,10 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+## [0.35.0] — 2026-12-24
+
 ### Added
-- **Link Jellyfin to the account you already have.** Under **Your account** (account menu), enter your Jellyfin name and password; after that, signing in on the Jellyfin tab opens that account, with its requests and role, instead of a new empty one. Never linked just because names match, and a Jellyfin login that already has its own Lexarr account is refused. Sign-in opens on the Lexarr tab until at least one account uses Jellyfin, and the Jellyfin tab says how to link.
+- **Link Jellyfin to the account you already have.** Under **Your account** (account menu), enter your Jellyfin name and password; after that, signing in on the Jellyfin tab opens that account, with its requests and role, instead of a new empty one. Never linked just because names match, and a Jellyfin login that already has its own Lexarr account is refused. The Jellyfin tab on the sign-in page says how to link.
 - **Request only some seasons of a show.** A show with more than one season has a **Seasons** row in its details: the default is still the whole series, and **Choose seasons** picks seasons one by one. Sonarr then monitors and searches only those, and doesn't add seasons that come out later. My Requests shows "TV (Seasons 1–2)". A show Sonarr already has is left as the admin set it up.
 - **Failed titles get a daily second look.** Once a day, for up to 7 days, Lexarr asks Radarr, Sonarr or Lidarr to run its own search again for a released title that failed, since their feeds only show new uploads. A title that isn't out yet waits instead of failing, and is handed to its app on release day. At most two of these searches a minute, and only for titles that failed in the last 30 days. Quiet (no notification per try), shown on the dashboard as "daily n/7", and switched off under Admin → Settings → Daily retry.
 - **Shows TheTVDB doesn't list yet are looked up again daily,** for up to a month, instead of staying failed until someone requests them again. That's a lookup, not a search. Once TheTVDB lists the show, the request goes to Sonarr with the seasons it was made with.
@@ -35,10 +37,10 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 - **My Requests is easier to scan on a phone:** a placeholder when a poster is missing, titles on up to two lines, one status badge under the title, and "Couldn't find it" for failed requests.
 - **A search that fails says so,** with a **Try again** button, instead of showing "No results". When only part of it failed (say the book source was down), the results that did come back show with a note naming what's missing, and that half-answer isn't cached.
 - **Easier to read and to use with a keyboard or screen reader.** Badges and buttons use solid colours with readable text, the grey secondary text is lighter on the dark background, small tap targets are bigger, search results can be opened with Tab and Enter, and the notification bell and close buttons say what they are.
-- **Sign-in opens on the Jellyfin tab** when the install has a Jellyfin server, since that's how most household members sign in. A browser that last used the Lexarr tab keeps it.
+- **Sign-in opens on the Jellyfin tab** once at least one account uses Jellyfin. A browser that last used the Lexarr tab keeps it.
 - **"Jellyfin isn't answering" instead of "Invalid Jellyfin credentials"** when Jellyfin is down or unreachable, so people don't think their password is wrong. That case no longer counts towards the account lockout either.
-- **The version shows on phones again,** now with the build id beside it (for example "v0.34.0 · 3e73487"), for everyone. Since the phone top bar change it was only in the account menu, so testers couldn't see which build they had. The build id tells apart two builds of the same version.
-- **The top bar fits on a phone.** It was wider than the screen (409px on a 390px phone, 481px for admins), so the browser zoomed the whole page out and the account menu was cut off. On a phone, Search, Requests and Admin now sit in their own row under the logo, and the version number moves into the account menu. Desktop looks the same.
+- **The version now has the build id beside it** (for example "v0.34.0 · 3e73487"), on phones too. The build id tells apart two builds of the same version.
+- **The top bar fits on a phone.** It was wider than the screen (409px on a 390px phone, 481px for admins), so the browser zoomed the whole page out and the account menu was cut off. On a phone, Search, Requests and Admin now sit in their own row under the logo. Desktop looks the same.
 - **"Requested ✓" is readable.** The button no longer fades to low contrast after a request.
 
 ### Changed
@@ -47,7 +49,8 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 - Nothing to do when upgrading: an install that sets all three keys and only `ARR_HOST` works exactly as before. (A trailing slash on `ARR_HOST` no longer breaks the Radarr, Sonarr, Lidarr, Prowlarr and LazyLibrarian addresses.)
 - **Tidier sign-in page.** The mode buttons read "Lexarr", "Sign up" and "Jellyfin", and are hidden when Lexarr accounts are the only way in. A line under the form says to ask the Lexarr admin to reset a forgotten password (or, on the Jellyfin tab, to use the Jellyfin name and password).
 - **The README Quick Start uses the published image** (`ghcr.io/eqtitan/lexarr`), so there's nothing to build. Building from source is still covered, and `docker-compose.yml` is unchanged.
-- **Prisma 5 → 7.** The database layer is on Prisma 7.10 with the `better-sqlite3` driver. Existing databases need no migration and keep working as they are: dates are still stored as whole milliseconds, the same as Prisma 5 wrote them. The database settings for the Prisma command line moved from `schema.prisma` to `prisma.config.ts`; `DATABASE_URL` works as before. CI now starts the last published image, creates an account, then starts the new image on the same data and checks the account is still there.
+- **Prisma 5 → 7.** The database layer is on Prisma 7.10 with the `better-sqlite3` driver. The switch itself changes nothing in an existing database: dates are still stored as whole milliseconds, the same as Prisma 5 wrote them. The database settings for the Prisma command line moved from `schema.prisma` to `prisma.config.ts`; `DATABASE_URL` works as before. CI now starts the last published image, creates an account, then starts the new image on the same data and checks the account is still there.
+- **Upgrading:** two small migrations (new columns for the daily retry and the season choice) run by themselves at start-up, and existing requests keep their settings. As with any minor version, back up the database first; see [`docs/upgrading.md`](docs/upgrading.md).
 - The image is bigger (roughly 250 MB), because Prisma 7's command line, which applies migrations at start-up, brings more packages with it. Security fixes for some of those packages are pinned with `overrides` in `package.json`.
 
 ## [0.34.0] — 2026-12-14
