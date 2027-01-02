@@ -385,6 +385,55 @@ describe("unreleased movie: message freshness", () => {
     expect(JSON.parse(ev!.detail!)).toEqual({ outcome: "searched" });
   });
 
+  it("keeps searching daily for a week from release day, even if the week was used up before", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "released", monitored: true });
+      const req = await makeRequest({ status: "approved", arrId: 99 });
+      await prisma.request.update({
+        where: { id: req.id },
+        data: { lastError: "In theaters — waiting for digital release", dailyRetryCount: 7 },
+      });
+      const start = Date.now();
+      const searches: number[] = [];
+      for (let day = 0; day <= 9; day++) {
+        vi.setSystemTime(start + day * 24 * 60 * 60 * 1000);
+        await checker.checkAndUpdateStatuses();
+        await checker.checkAndUpdateStatuses();
+        searches.push(searchMovie.mock.calls.length);
+      }
+      // The release-day search, then one a day for seven days.
+      expect(searches).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 8, 8]);
+      expect(await prisma.request.findUnique({ where: { id: req.id } })).toMatchObject({
+        status: "approved",
+        dailyRetryCount: 7,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("goes back to waiting when a home date is announced after the handoff, then hands over again", async () => {
+    const req = await makeRequest({ status: "approved", arrId: 99 });
+    await prisma.request.update({
+      where: { id: req.id },
+      data: { lastError: "In theaters — waiting for digital release" },
+    });
+    // 90 days after cinemas with no home date: Radarr says "released".
+    getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "released", monitored: true });
+    await checker.checkAndUpdateStatuses();
+    expect(searchMovie).toHaveBeenCalledTimes(1);
+
+    getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "inCinemas", monitored: true, digitalRelease: "2099-04-01T00:00:00Z" });
+    await checker.checkAndUpdateStatuses();
+    expect((await prisma.request.findUnique({ where: { id: req.id } }))?.lastError).toBe("Awaiting release: 2099-04-01");
+    expect(searchMovie).toHaveBeenCalledTimes(1);
+
+    getMovie.mockResolvedValue({ hasFile: false, tmdbId: 438631, status: "released", monitored: true, digitalRelease: "2026-01-01T00:00:00Z" });
+    await checker.checkAndUpdateStatuses();
+    expect(searchMovie).toHaveBeenCalledTimes(2);
+  });
+
   it("paces release-day searches: three a cycle, the rest the next minute", async () => {
     getMovie.mockImplementation(async (id: number) => ({ hasFile: false, tmdbId: id, status: "released", monitored: true }));
     for (let i = 0; i < 5; i++) {

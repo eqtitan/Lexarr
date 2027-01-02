@@ -10,6 +10,11 @@ change between minor versions. See the README roadmap for what 1.0.0 requires.
 
 ## [Unreleased]
 
+### Fixed
+- **Movies still in theaters are left alone until they're out at home.** Radarr was told it could grab a movie Lexarr added at any time, so it picked up mislabeled uploads of films that only exist in cinemas. Movies Lexarr adds from now on wait for their digital or disc release (or 90 days after cinemas when Radarr knows neither date). Movies already in Radarr keep their setting: change **Minimum Availability** to **Released** there.
+- **A title that isn't found on release day is searched again daily for a week.** It was searched once when it came out, and after that only Radarr's, Sonarr's or Lidarr's own feed could find it. The week starts on release day, even if the title used up its daily searches earlier.
+- **A home-release date announced late puts a movie back to waiting,** and it's searched again on that date.
+
 ## [0.35.0] — 2026-12-24
 
 ### Added
