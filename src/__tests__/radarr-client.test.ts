@@ -92,6 +92,18 @@ describe("Radarr client", () => {
     expect(calls.every((c) => c.key === "radarr-key")).toBe(true);
   });
 
+  it.each([
+    ["in theaters, no home date", { ...DUNE, year: 2099, inCinemas: "2099-12-16T00:00:00Z" }, "released"],
+    ["out at home", { ...DUNE, digitalRelease: "2021-10-22T00:00:00Z" }, "released"],
+    ["announced, no dates", { ...DUNE, year: 2099 }, "released"],
+    ["an older film with no dates at all", { ...DUNE, year: 1950 }, "tba"],
+  ])("lets Radarr grab only home releases: %s", async (_name, movie, expected) => {
+    lookupResults = [{ ...movie, minimumAvailability: "tba" }];
+    const { addMovie } = await radarr();
+    await addMovie(DUNE.tmdbId, DUNE.title);
+    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ minimumAvailability: expected });
+  });
+
   it("uses the quality profile the user picked", async () => {
     const { addMovie } = await radarr();
     expect(await addMovie(DUNE.tmdbId, DUNE.title, 4)).toMatchObject({ qualityProfileId: 4 });

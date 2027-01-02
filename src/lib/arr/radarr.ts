@@ -49,6 +49,23 @@ export async function getAllMoviesCached(): Promise<CachedMovie[]> {
   return movies;
 }
 
+type ReleaseInfo = { year?: number; inCinemas?: string; digitalRelease?: string; physicalRelease?: string };
+
+/**
+ * When Radarr may start grabbing a movie Lexarr adds: once it's out at home
+ * ("released": its digital or disc date, or 90 days after cinemas when
+ * neither is known). Radarr's lookup answers "tba", which means "any time",
+ * so Radarr grabbed mislabeled uploads of films still in theaters.
+ *
+ * An older film with no dates at all would never count as released, so it
+ * keeps what the lookup said (undefined: Radarr's own default).
+ */
+function minimumAvailabilityFor(movie: ReleaseInfo & { minimumAvailability?: string }): string | undefined {
+  const hasDate = !!(movie.inCinemas || movie.digitalRelease || movie.physicalRelease);
+  const older = !!movie.year && movie.year < new Date().getFullYear();
+  return !hasDate && older ? movie.minimumAvailability : "released";
+}
+
 export async function addMovie(tmdbId: number, _title: string, qualityProfileId?: number) {
   // Check if already exists
   const existing = await getMovieByTmdbId(tmdbId);
@@ -86,6 +103,7 @@ export async function addMovie(tmdbId: number, _title: string, qualityProfileId?
         qualityProfileId: profileId,
         rootFolderPath: mediaFolder?.path || "/movies",
         monitored: true,
+        minimumAvailability: minimumAvailabilityFor(movieData),
         addOptions: { searchForMovie: true },
       }),
     });

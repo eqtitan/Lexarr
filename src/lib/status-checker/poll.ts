@@ -44,7 +44,11 @@ export async function pollActiveRequests(now: Date): Promise<number> {
       // of these messages, so a date that gets announced (or changes)
       // after the initial park isn't frozen on the original wording --
       // this is a message refresh only, not a status change, in that case.
-      if (!identityMismatch && state.unreleased && (req.status === "downloading" || isUnreleased(req.lastError))) {
+      // Same for an approved row with no message that isn't downloading:
+      // Radarr calls a film released 90 days after cinemas when it knows no
+      // home date, so a date announced after that puts it back to waiting.
+      const idle = req.status === "approved" && !req.lastError && !inQueue && !isAvailable;
+      if (!identityMismatch && state.unreleased && (req.status === "downloading" || isUnreleased(req.lastError) || idle)) {
         const { releaseDate, inTheaters } = state.unreleased;
         const newError = unreleasedMessage(state.unreleased);
         if (req.status === "approved" && req.lastError === newError) {
@@ -128,6 +132,9 @@ export async function pollActiveRequests(now: Date): Promise<number> {
           lastCheckedAt: now,
           checkFailingSince: req.checkFailingSince ? null : undefined,
           lastError: justReleased ? null : undefined,
+          // Start a fresh week of daily retries (daily-retry.ts), the first
+          // one a day from now, in case nothing is up yet on the day itself.
+          ...(justReleased ? { dailyRetryCount: 0, lastDailyRetryAt: now } : {}),
         });
         // Release day: it was waiting and now it's out. Hand it to its app
         // once, so it searches now rather than whenever a copy shows up in
